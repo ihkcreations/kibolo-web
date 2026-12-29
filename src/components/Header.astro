@@ -1,0 +1,171 @@
+---
+import { NAV_LINKS, SITE } from "../config";
+import GitHubIcon from "./GitHubIcon.astro";
+---
+
+<header class="site-header">
+  <div class="container header-inner">
+    <a class="brand" href="#top" aria-label="KiBolo, back to top">
+      <img src="/app-icon.png" width="36" height="36" alt="" />
+      <span>KiBolo</span>
+    </a>
+
+    <nav class="site-nav" aria-label="Page sections">
+      {
+        NAV_LINKS.map((link) => (
+          <a href={link.href}>{link.label}</a>
+        ))
+      }
+    </nav>
+
+    <div class="header-actions">
+      <a
+        class="header-github"
+        href={SITE.repoUrl}
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label="KiBolo on GitHub (opens in a new tab)"
+      >
+        <GitHubIcon size={17} />
+        <span>GitHub</span>
+      </a>
+      <a class="btn btn--primary btn--sm" href={SITE.downloadUrl}>
+        Download
+      </a>
+    </div>
+  </div>
+</header>
+
+<style>
+  .site-header {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: var(--paper);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .header-inner {
+    display: flex;
+    align-items: center;
+    gap: 1.75rem;
+    min-height: 66px;
+  }
+
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.65rem;
+    color: var(--ink);
+    font-family: var(--font-serif);
+    font-size: 1.35rem;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+    line-height: 1;
+    text-decoration: none;
+  }
+
+  .brand img {
+    width: 36px;
+    height: 36px;
+    border-radius: 9px;
+  }
+
+  .brand:hover {
+    color: var(--teal);
+  }
+
+  .site-nav {
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+    margin-inline: auto;
+  }
+
+  .site-nav a {
+    position: relative;
+    padding-block: 0.35rem;
+    color: var(--ink-soft);
+    font-family: var(--font-sans);
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1.2;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: color 0.2s var(--ease-out);
+  }
+
+  .site-nav a::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 2px;
+    background: var(--teal);
+    transform: scaleX(0);
+    transform-origin: left center;
+    transition: transform 0.25s var(--ease-out);
+  }
+
+  .site-nav a:hover {
+    color: var(--teal);
+  }
+
+  .site-nav a:hover::after {
+    transform: scaleX(1);
+  }
+
+  .header-actions {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+  }
+
+  .header-github {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.4rem 0.15rem;
+    color: var(--ink-soft);
+    font-family: var(--font-sans);
+    font-size: 0.875rem;
+    font-weight: 600;
+    text-decoration: none;
+    transition: color 0.2s var(--ease-out);
+  }
+
+  .header-github:hover {
+    color: var(--ink);
+  }
+
+  @media (max-width: 1040px) {
+    .site-nav {
+      display: none;
+    }
+
+    .header-actions {
+      margin-left: auto;
+    }
+  }
+
+  @media (max-width: 480px) {
+    .header-inner {
+      gap: 0.75rem;
+      min-height: 60px;
+    }
+
+    .header-github span {
+      display: none;
+    }
+
+    .header-github {
+      padding: 0.5rem;
+    }
+
+    .brand img {
+      width: 32px;
+      height: 32px;
+    }
+  }
+</style>

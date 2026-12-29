@@ -1,0 +1,1605 @@
+---
+import { DEMO } from "../data/demo";
+import {
+  DEFAULT_EXPORT_FIELDS,
+  LOW_CONFIDENCE,
+  MARKET_DAY,
+  buildExportPreview,
+} from "../data/samples";
+
+const clock = (seconds: number) => {
+  const t = Math.max(0, seconds);
+  const m = Math.floor(t / 60);
+  const s = Math.floor(t % 60);
+  return `${m}:${String(s).padStart(2, "0")}`;
+};
+
+/* 01: word timing map, cue 2 of the sample clip */
+const mapWords = DEMO.words.slice(8, 15);
+const MAP_FROM = 5.6;
+const MAP_TO = 8.2;
+const mapPct = (seconds: number) =>
+  ((seconds - MAP_FROM) / (MAP_TO - MAP_FROM)) * 100;
+const mapTicks = [5.6, 6.4, 7.2, 8.0];
+const mapFirst = mapWords[0];
+
+/* 02: audio-only sample */
+const heardTokens = MARKET_DAY.heard.split(" ");
+
+/* 03: review mini player, resumed at 2.6 s */
+const REVIEW_AT = 2.6;
+let reviewIndex = -1;
+DEMO.words.forEach((w, i) => {
+  if (w.start <= REVIEW_AT) reviewIndex = i;
+});
+const reviewWord = DEMO.words[reviewIndex];
+const reviewInfo = `${reviewWord.word}   ${reviewWord.start.toFixed(2)}s to ${reviewWord.end.toFixed(2)}s · confidence ${reviewWord.confidence.toFixed(2)} · word ${reviewIndex + 1} of ${DEMO.words.length}`;
+const reviewTime = `${clock(REVIEW_AT)} / ${clock(DEMO.duration)}`;
+const reviewPercent = `${((REVIEW_AT / DEMO.duration) * 100).toFixed(2)}%`;
+
+/* 04: Check these first sample */
+const flagged = MARKET_DAY.words
+  .map((word, index) => ({ ...word, index }))
+  .filter((word) => word.scriptMismatch || word.confidence < LOW_CONFIDENCE);
+const mismatchCount = MARKET_DAY.words.filter((w) => w.scriptMismatch).length;
+const lowCount = MARKET_DAY.words.filter(
+  (w) => w.confidence < LOW_CONFIDENCE && !w.scriptMismatch,
+).length;
+
+/* 05: export builder, default JSON with word and time */
+const exportDefault = buildExportPreview("json", DEFAULT_EXPORT_FIELDS);
+const exportMetaDefault = `First ${exportDefault.shown} of ${exportDefault.total} ${exportDefault.unit}`;
+
+/* 06: saved projects sample */
+const projects = [
+  {
+    name: "tea-stall",
+    initial: "unfinished",
+    meta: "Stopped before it finished · script · 28 Dec",
+    action: "Resume",
+    primary: true,
+  },
+  {
+    name: "market-day",
+    initial: "done",
+    meta: "0:03 · 6 words · script · 28 Dec",
+    action: "Open",
+    primary: false,
+  },
+  {
+    name: "radio-spot",
+    initial: "done",
+    meta: "0:51 · 74 words · 24 Dec",
+    action: "Open",
+    primary: false,
+  },
+];
+---
+
+<section id="features" class="section" aria-labelledby="features-title">
+  <div class="container">
+    <header class="section-head" data-reveal>
+      <p class="eyebrow"><span class="eyebrow-num">01</span> What you get</p>
+      <h2 id="features-title" class="section-title">
+        From a raw recording to timings you can use.
+      </h2>
+      <p class="section-lead">
+        Every job produces a timed transcript you can review in the app and
+        export in the format the next step needs. Try the controls in the cards
+        below; each one is a small working sample.
+      </p>
+    </header>
+
+    <ul class="features-grid" role="list">
+      <!-- 01 Word timing map -->
+      <li class="fcard" data-reveal>
+        <p class="fcard-num" aria-hidden="true">01</p>
+        <h3>Times your script, not a guess.</h3>
+        <p class="fcard-body">
+          With a script, alignment runs against your exact words. Bengali and
+          ASCII digits become spoken words for alignment only, so{" "}
+          <span lang="bn">৬০০</span> aligns as <span lang="bn">ছয়শো</span> and
+          still exports as <span lang="bn">৬০০</span>.
+        </p>
+
+        <div class="fwidget f1" data-wordmap role="group" aria-label="Word timing map sample">
+          <div class="fw-head">
+            <span class="fw-title">Word timings</span>
+            <span class="fw-pill">tea-stall</span>
+          </div>
+
+          <p class="f1-words" lang="bn" data-js-only>
+            {
+              mapWords.map((word, i) => (
+                <button
+                  type="button"
+                  class:list={["f1-word", { "is-on": i === 0 }]}
+                  data-wm-word={i}
+                  data-start={word.start}
+                  data-end={word.end}
+                  data-confidence={word.confidence}
+                  aria-pressed={i === 0 ? "true" : "false"}
+                  disabled
+                >
+                  {word.word}
+                </button>
+              ))
+            }
+          </p>
+          <p class="f1-static" lang="bn">
+            {mapWords.map((word) => word.word).join(" ")}
+          </p>
+
+          <div class="f1-track" aria-hidden="true">
+            <span class="f1-rail"></span>
+            {
+              mapWords.map((word, i) => (
+                <span
+                  class:list={["f1-block", { "is-on": i === 0 }]}
+                  data-wm-block={i}
+                  style={`left:${mapPct(word.start).toFixed(3)}%;width:${mapPct(word.end - word.start).toFixed(3)}%`}
+                />
+              ))
+            }
+            {
+              mapTicks.map((tick, i) => (
+                <span
+                  class:list={["f1-tick", { "f1-tick--first": i === 0 }]}
+                  style={`left:${mapPct(tick).toFixed(3)}%`}
+                >
+                  <span>{tick.toFixed(1)}</span>
+                </span>
+              ))
+            }
+          </div>
+
+          <div class="f1-readout" aria-live="polite">
+            <span class="f1-cell">
+              <span class="f1-k">Start</span>
+              <strong data-wm-start>{mapFirst.start.toFixed(2)} s</strong>
+            </span>
+            <span class="f1-cell">
+              <span class="f1-k">End</span>
+              <strong data-wm-end>{mapFirst.end.toFixed(2)} s</strong>
+            </span>
+            <span class="f1-cell">
+              <span class="f1-k">Confidence</span>
+              <strong data-wm-conf>{mapFirst.confidence.toFixed(2)}</strong>
+            </span>
+          </div>
+        </div>
+      </li>
+
+      <!-- 02 Audio alone -->
+      <li class="fcard" data-reveal style="--reveal-delay: 90ms">
+        <p class="fcard-num" aria-hidden="true">02</p>
+        <h3>Works from audio alone too.</h3>
+        <p class="fcard-body">
+          Leave the script empty and Gemini transcribes the speech first. The
+          local aligner then times that transcript word by word.
+        </p>
+
+        <div class="fwidget f2" data-alone role="group" aria-label="Optional script sample">
+          <div class="fw-head">
+            <span class="fw-title">
+              Script <span class="fw-optional">optional</span>
+            </span>
+            <span class="fw-pill">market-day</span>
+          </div>
+
+          <div class="seg f2-seg" role="group" aria-label="Script option" data-js-only>
+            <button
+              type="button"
+              class="seg-btn is-on"
+              data-alone-mode="script"
+              aria-pressed="true">With a script</button
+            >
+            <button
+              type="button"
+              class="seg-btn"
+              data-alone-mode="none"
+              aria-pressed="false">No script</button
+            >
+          </div>
+
+          <div class="f2-box">
+            <div class="f2-panel" data-alone-panel="script">
+              <p class="f2-script" lang="bn">{MARKET_DAY.script}</p>
+              <p class="f2-note">KiBolo times your exact words.</p>
+            </div>
+            <div class="f2-panel" data-alone-panel="none" hidden>
+              <p class="f2-empty">Script left empty. Gemini listens first.</p>
+              <p class="f2-label">Gemini transcript</p>
+              <p class="f2-heard" lang="bn">
+                {
+                  heardTokens.map((token, i) => (
+                    <>
+                      {/[0-9০-৯]/.test(token) ? (
+                        <mark class="f2-digit">{token}</mark>
+                      ) : (
+                        token
+                      )}
+                      {i < heardTokens.length - 1 ? " " : ""}
+                    </>
+                  ))
+                }
+              </p>
+              <p class="f2-note">
+                Numbers come back as digits, then every word is timed locally.
+              </p>
+            </div>
+          </div>
+        </div>
+      </li>
+
+      <!-- 03 Review player -->
+      <li class="fcard" data-reveal>
+        <p class="fcard-num" aria-hidden="true">03</p>
+        <h3>Review while you listen.</h3>
+        <p class="fcard-body">
+          Words highlight as they are spoken, and clicking any word jumps to
+          it. Playback resumes where you stopped, so checking a long narration
+          does not mean starting over.
+        </p>
+
+        <div
+          class="fwidget f3"
+          data-review
+          data-resume={REVIEW_AT}
+          style={`--rv-progress:${reviewPercent}`}
+          role="group"
+          aria-label="Review player sample"
+        >
+          <div class="fw-head">
+            <span class="fw-title">
+              Review <span class="fw-file">tea-stall</span>
+            </span>
+            <span class="fw-pill fw-pill--ok">
+              <svg viewBox="0 0 20 20" aria-hidden="true">
+                <path
+                  d="M5 10.5l3.2 3.2L15 6.8"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"></path>
+              </svg>
+              Saved
+            </span>
+          </div>
+
+          <div class="f3-bar" data-js-only>
+            <button
+              type="button"
+              class="f3-play"
+              data-rv-play
+              data-state="paused"
+              aria-pressed="false"
+              disabled
+            >
+              <svg class="ico-play" viewBox="0 0 16 16" aria-hidden="true">
+                <path d="M4.6 2.6v10.8L13.4 8 4.6 2.6Z"></path>
+              </svg>
+              <svg class="ico-pause" viewBox="0 0 16 16" aria-hidden="true">
+                <path d="M3.8 2.8h3.1v10.4H3.8zM9.1 2.8h3.1v10.4H9.1z"></path>
+              </svg>
+              <span data-rv-label>Play</span>
+            </button>
+            <span class="f3-progress" aria-hidden="true">
+              <span class="f3-fill" data-rv-fill></span>
+              <span class="f3-head"></span>
+            </span>
+            <span class="f3-time" data-rv-time>{reviewTime}</span>
+          </div>
+
+          <p class="f3-resume" data-rv-resume data-js-only>
+            <span>Picked up where you left off, at {clock(REVIEW_AT)}.</span>
+            <button type="button" class="f3-link" data-rv-restart disabled>
+              Start from the beginning
+            </button>
+          </p>
+
+          <p class="f3-transcript" lang="bn">
+            {
+              DEMO.words.map((word, i) => (
+                <>
+                  <button
+                    type="button"
+                    class:list={[
+                      "f3-word",
+                      {
+                        "is-current": i === reviewIndex,
+                        "is-done": i < reviewIndex,
+                      },
+                    ]}
+                    data-start={word.start}
+                    data-end={word.end}
+                    data-confidence={word.confidence}
+                    aria-current={i === reviewIndex ? "true" : undefined}
+                    disabled
+                  >
+                    {word.word}
+                  </button>
+                  {i < DEMO.words.length - 1 ? " " : ""}
+                </>
+              ))
+            }
+          </p>
+
+          <p class="f3-info" data-rv-info>{reviewInfo}</p>
+        </div>
+      </li>
+
+      <!-- 04 Check these first -->
+      <li class="fcard" data-reveal style="--reveal-delay: 90ms">
+        <p class="fcard-num" aria-hidden="true">04</p>
+        <h3>Weak spots collected in one list.</h3>
+        <p class="fcard-body">
+          Words that differ from the script and words with low alignment
+          confidence are gathered in a Check these first list, so you know
+          where to listen closely.
+        </p>
+
+        <div class="fwidget f4" data-checklist role="group" aria-label="Check these first sample">
+          <div class="fw-head">
+            <span class="fw-title">Check these first</span>
+            <span class="fw-pill">market-day</span>
+          </div>
+
+          <div class="f4-tabs" role="group" aria-label="Filter flagged words" data-js-only>
+            <button type="button" class="f4-tab is-on" data-filter="all" aria-pressed="true">
+              All <span class="f4-count">{flagged.length}</span>
+            </button>
+            <button type="button" class="f4-tab" data-filter="mismatch" aria-pressed="false">
+              Script differs <span class="f4-count">{mismatchCount}</span>
+            </button>
+            <button type="button" class="f4-tab" data-filter="low" aria-pressed="false">
+              Low confidence <span class="f4-count">{lowCount}</span>
+            </button>
+          </div>
+
+          <div class="f4-list">
+            {
+              flagged.map((word) => {
+                const mismatch = Boolean(word.scriptMismatch);
+                const detail = mismatch
+                  ? `Script says ${word.word}. Gemini heard ${word.heard}. Your script stays the source of truth.`
+                  : `Confidence ${word.confidence.toFixed(2)} is below 0.5, so this word is worth a listen.`;
+                return (
+                  <button
+                    type="button"
+                    class:list={[
+                      "f4-row",
+                      mismatch ? "f4-row--mm" : "f4-row--low",
+                    ]}
+                    data-flag={word.index}
+                    data-kind={mismatch ? "mismatch" : "low"}
+                    data-detail={detail}
+                    aria-pressed="false"
+                    disabled
+                  >
+                    <span class="f4-time">{clock(word.start)}</span>
+                    <span class="f4-word" lang="bn">{word.word}</span>
+                    {mismatch ? (
+                      <span class="f4-flag f4-flag--mm">
+                        heard: <span lang="bn">{word.heard}</span>
+                      </span>
+                    ) : (
+                      <span class="f4-flag f4-flag--low">
+                        {word.confidence.toFixed(2)}
+                      </span>
+                    )}
+                  </button>
+                );
+              })
+            }
+          </div>
+
+          <p class="f4-note" data-cs-note aria-live="polite">
+            Dotted red marks low confidence. Dashed amber marks a word that
+            differs from what Gemini heard.
+          </p>
+        </div>
+      </li>
+
+      <!-- 05 Export builder -->
+      <li class="fcard" data-reveal>
+        <p class="fcard-num" aria-hidden="true">05</p>
+        <h3>Exports that fit your workflow.</h3>
+        <p class="fcard-body">
+          Pick which JSON fields to include with a live preview. SRT and VTT
+          split cues on sentence endings (including{" "}
+          <span lang="bn">।</span>), pauses longer than 1.2 seconds, or 14
+          words. Export choices are remembered for next time.
+        </p>
+
+        <div class="fwidget f5" data-export role="group" aria-label="Export builder sample">
+          <div class="fw-head">
+            <span class="fw-title">Export</span>
+            <span class="fw-file" data-ex-filename>market-day.json</span>
+          </div>
+
+          <div class="f5-options" data-js-only>
+            <div class="seg" role="group" aria-label="Export format">
+              <button type="button" class="seg-btn is-on" data-format="json" aria-pressed="true">JSON</button>
+              <button type="button" class="seg-btn" data-format="srt" aria-pressed="false">SRT</button>
+              <button type="button" class="seg-btn" data-format="vtt" aria-pressed="false">VTT</button>
+            </div>
+            <p class="f5-note" data-ex-note>
+              Word by word. Best for animation or another tool.
+            </p>
+            <div class="f5-fields" data-ex-fields role="group" aria-label="JSON fields">
+              <label class="f5-check">
+                <input type="checkbox" data-field="word" checked /> Word
+              </label>
+              <label class="f5-check">
+                <input type="checkbox" data-field="time" checked /> Time
+              </label>
+              <label class="f5-check">
+                <input type="checkbox" data-field="confidence" /> Confidence
+              </label>
+              <label class="f5-check">
+                <input type="checkbox" data-field="heard" /> Heard
+              </label>
+              <label class="f5-check">
+                <input type="checkbox" data-field="mismatch" /> Script mismatch
+              </label>
+            </div>
+          </div>
+
+          <pre
+            class="f5-preview"
+            data-ex-preview
+            tabindex="0"
+            aria-label="Export preview"><code>{exportDefault.text}</code></pre>
+          <p class="f5-meta" data-ex-meta>{exportMetaDefault}</p>
+        </div>
+      </li>
+
+      <!-- 06 Saved projects -->
+      <li class="fcard" data-reveal style="--reveal-delay: 90ms">
+        <p class="fcard-num" aria-hidden="true">06</p>
+        <h3>Projects stay on disk and resume.</h3>
+        <p class="fcard-body">
+          Each job saves its audio, transcript and timings in the data folder.
+          Unfinished jobs can be picked up later without spending another
+          Gemini request.
+        </p>
+
+        <div class="fwidget f6" data-projects role="group" aria-label="Saved projects sample">
+          <div class="fw-head">
+            <span class="fw-title">Saved projects</span>
+            <span class="fw-pill">3 on disk</span>
+          </div>
+
+          <div class="f6-path" aria-hidden="true">
+            <svg viewBox="0 0 20 16">
+              <path
+                d="M1.5 3.5h6l1.8 2h9.2v8.5h-17z"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.5"
+                stroke-linejoin="round"></path>
+            </svg>
+            <span>KiBolo</span><span class="f6-slash">/</span><span>data</span
+            ><span class="f6-slash">/</span><span>projects</span>
+            <span class="f6-path-tag">on this PC</span>
+          </div>
+
+          <ul class="f6-list" role="list">
+            {
+              projects.map((project) => (
+                <li
+                  class="f6-row"
+                  data-project={project.name}
+                  data-status={project.initial}
+                  data-initial={project.initial}
+                >
+                  <div class="f6-info">
+                    <p class="f6-name">
+                      {project.name}
+                      {project.initial === "unfinished" && (
+                        <span class="f6-badge" data-pr-badge>
+                          Unfinished
+                        </span>
+                      )}
+                    </p>
+                    <p class="f6-meta" data-pr-meta>
+                      {project.meta}
+                    </p>
+                    <span class="f6-bar" data-pr-bar hidden aria-hidden="true">
+                      <span class="f6-fill" data-pr-fill />
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    class:list={[
+                      "f6-btn",
+                      project.primary ? "f6-btn--primary" : "f6-btn--ghost",
+                    ]}
+                    data-proj-action
+                    data-js-only
+                    disabled
+                    aria-label={`${project.action} ${project.name}`}
+                  >
+                    {project.action}
+                  </button>
+                </li>
+              ))
+            }
+          </ul>
+
+          <div class="f6-foot">
+            <p class="f6-status" data-pr-status aria-live="polite">
+              Stored in KiBolo's folder. Opening or resuming uses no new Gemini
+              request.
+            </p>
+            <button
+              type="button"
+              class="f6-reset"
+              data-pr-reset
+              data-js-only
+              disabled>Reset sample</button
+            >
+          </div>
+        </div>
+      </li>
+    </ul>
+  </div>
+</section>
+
+<style>
+  .features-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: stretch;
+    gap: clamp(1.1rem, 2.2vw, 1.6rem);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .fcard {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    padding: clamp(1.15rem, 2.2vw, 1.7rem) clamp(1.15rem, 2.2vw, 1.7rem)
+      clamp(1.15rem, 2.2vw, 1.6rem);
+    background: var(--card);
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-lg);
+    box-shadow: 8px 8px 0 #e6dfd3;
+  }
+
+  .fcard-num {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    margin-bottom: 0.7rem;
+    color: var(--teal);
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    line-height: 1;
+  }
+
+  .fcard-num::after {
+    content: "";
+    width: 1.5rem;
+    height: 3px;
+    border-radius: 1px;
+    background: var(--amber);
+  }
+
+  .fcard h3 {
+    font-size: clamp(1.22rem, 1.1rem + 0.4vw, 1.42rem);
+    line-height: 1.28;
+    letter-spacing: -0.015em;
+  }
+
+  .fcard-body {
+    margin: 0.55rem 0 1.15rem;
+    color: var(--ink-soft);
+    font-size: 0.99rem;
+    line-height: 1.66;
+  }
+
+  .fcard-body [lang="bn"] {
+    color: var(--ink);
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  /* Shared widget frame */
+
+  .fwidget {
+    min-width: 0;
+    margin-top: auto;
+    padding: 0.85rem 0.9rem 0.9rem;
+    background: #f6f2ea;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+  }
+
+  .fw-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.6rem;
+    min-height: 24px;
+    margin-bottom: 0.6rem;
+  }
+
+  .fw-title {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem;
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.11em;
+    line-height: 1.3;
+    text-transform: uppercase;
+  }
+
+  .fw-optional {
+    padding: 0.06rem 0.42rem;
+    border: 1px solid var(--line-strong);
+    border-radius: 999px;
+    color: var(--muted);
+    font-size: 0.62rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    line-height: 1.5;
+    text-transform: uppercase;
+  }
+
+  .fw-file {
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    font-weight: 500;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+
+  .fw-pill {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 0.28rem;
+    padding: 0.16rem 0.52rem;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--card);
+    color: var(--ink-soft);
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    font-weight: 600;
+    line-height: 1.5;
+    white-space: nowrap;
+  }
+
+  .fw-pill--ok {
+    border-color: transparent;
+    background: #e3f0e8;
+    color: #1f5d3b;
+    font-family: var(--font-sans);
+    font-weight: 700;
+  }
+
+  .fw-pill--ok svg {
+    width: 12px;
+    height: 12px;
+  }
+
+  .seg {
+    display: inline-flex;
+    align-self: flex-start;
+    border: 1px solid var(--line-strong);
+    border-radius: 8px;
+    background: var(--card);
+  }
+
+  .seg-btn {
+    padding: 0.36rem 0.72rem;
+    border: 0;
+    background: transparent;
+    color: var(--ink-soft);
+    font-family: var(--font-sans);
+    font-size: 0.78rem;
+    font-weight: 600;
+    line-height: 1.35;
+    white-space: nowrap;
+  }
+
+  .seg-btn + .seg-btn {
+    border-left: 1px solid var(--line-strong);
+  }
+
+  .seg-btn:first-child {
+    border-radius: 7px 0 0 7px;
+  }
+
+  .seg-btn:last-child {
+    border-radius: 0 7px 7px 0;
+  }
+
+  .seg-btn:hover {
+    color: var(--ink);
+  }
+
+  .seg-btn.is-on {
+    background: var(--teal);
+    color: #fff;
+  }
+
+  .seg-btn.is-on:hover {
+    color: #fff;
+  }
+
+  /* 01 Word timing map */
+
+  .f1-words {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.1rem;
+    margin: 0 0 0.1rem;
+  }
+
+  .f1-word {
+    padding: 0.1em 0.24em 0.18em;
+    border: 0;
+    border-radius: 5px;
+    background: transparent;
+    color: var(--ink);
+    font-family: var(--font-bangla);
+    font-size: clamp(1.05rem, 0.98rem + 0.35vw, 1.2rem);
+    line-height: 1.75;
+    cursor: pointer;
+    transition:
+      background-color 0.16s ease,
+      color 0.16s ease;
+  }
+
+  .f1-word:hover {
+    background: var(--paper-2);
+  }
+
+  .f1-word.is-on {
+    background: var(--amber);
+    color: var(--ink);
+  }
+
+  .f1-static {
+    display: none;
+    margin: 0 0 0.1rem;
+    color: var(--ink);
+    font-family: var(--font-bangla);
+    font-size: clamp(1.05rem, 0.98rem + 0.35vw, 1.2rem);
+    line-height: 1.85;
+  }
+
+  :global(html:not(.js)) .f1-static {
+    display: block;
+  }
+
+  .f1-track {
+    position: relative;
+    height: 62px;
+    margin-top: 0.1rem;
+  }
+
+  .f1-rail {
+    position: absolute;
+    top: 41px;
+    right: 0;
+    left: 0;
+    height: 1px;
+    background: var(--line-strong);
+  }
+
+  .f1-block {
+    position: absolute;
+    top: 9px;
+    height: 29px;
+    min-width: 5px;
+    border: 1px solid var(--teal);
+    border-radius: 4px;
+    background: var(--teal-soft);
+    transition:
+      top 0.22s var(--ease-out),
+      height 0.22s var(--ease-out),
+      background-color 0.22s ease,
+      border-color 0.22s ease,
+      box-shadow 0.22s ease;
+  }
+
+  .f1-block.is-on {
+    top: 3px;
+    height: 35px;
+    border-color: var(--amber-line);
+    background: var(--amber);
+    box-shadow: 0 0 0 1px rgb(42 38 34 / 0.12);
+  }
+
+  .f1-tick {
+    position: absolute;
+    top: 41px;
+    width: 1px;
+    height: 6px;
+  }
+
+  .f1-tick::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: var(--line-strong);
+  }
+
+  .f1-tick > span {
+    position: absolute;
+    top: 9px;
+    left: 0;
+    transform: translateX(-50%);
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 0.66rem;
+    line-height: 1;
+    white-space: nowrap;
+  }
+
+  .f1-tick--first > span {
+    transform: none;
+  }
+
+  .f1-readout {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.4rem;
+    padding-top: 0.55rem;
+    border-top: 1px solid var(--line);
+  }
+
+  .f1-cell {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    min-width: 0;
+  }
+
+  .f1-k {
+    color: var(--muted);
+    font-family: var(--font-sans);
+    font-size: 0.64rem;
+    font-weight: 700;
+    letter-spacing: 0.09em;
+    line-height: 1.3;
+    text-transform: uppercase;
+  }
+
+  .f1-cell strong {
+    color: var(--ink);
+    font-family: var(--font-mono);
+    font-size: 0.86rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.3;
+  }
+
+  /* 02 Audio alone */
+
+  .f2-seg {
+    margin-bottom: 0.65rem;
+  }
+
+  .f2-box {
+    display: flex;
+    min-height: 136px;
+    padding: 0.75rem 0.8rem 0.8rem;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+  }
+
+  .f2-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .f2-script {
+    color: var(--ink);
+    font-family: var(--font-bangla);
+    font-size: clamp(1.1rem, 1rem + 0.4vw, 1.26rem);
+    line-height: 1.85;
+  }
+
+  .f2-note {
+    margin-top: auto;
+    color: var(--muted);
+    font-family: var(--font-sans);
+    font-size: 0.78rem;
+    line-height: 1.5;
+  }
+
+  .f2-empty {
+    padding-bottom: 0.45rem;
+    border-bottom: 1px dashed var(--line-strong);
+    color: var(--muted);
+    font-family: var(--font-sans);
+    font-size: 0.79rem;
+    line-height: 1.5;
+  }
+
+  .f2-label {
+    color: var(--teal);
+    font-family: var(--font-sans);
+    font-size: 0.64rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    line-height: 1.3;
+    text-transform: uppercase;
+  }
+
+  .f2-heard {
+    color: var(--ink);
+    font-family: var(--font-bangla);
+    font-size: clamp(1.08rem, 1rem + 0.35vw, 1.22rem);
+    line-height: 1.8;
+  }
+
+  .f2-digit {
+    padding: 0 0.22em 0.04em;
+    border-radius: 3px;
+    background: var(--amber);
+    color: var(--ink);
+    font-weight: 600;
+  }
+
+  /* 03 Review mini player */
+
+  .f3-bar {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    margin-bottom: 0.55rem;
+  }
+
+  .f3-play {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    min-width: 5.4rem;
+    min-height: 36px;
+    padding: 0.3rem 0.65rem;
+    border: 1px solid var(--teal);
+    border-radius: 6px;
+    background: var(--teal);
+    color: #fff;
+    font-family: var(--font-sans);
+    font-size: 0.78rem;
+    font-weight: 650;
+    line-height: 1.2;
+    transition:
+      background-color 0.18s var(--ease-out),
+      border-color 0.18s var(--ease-out);
+  }
+
+  .f3-play:hover {
+    background: var(--teal-dark);
+    border-color: var(--teal-dark);
+  }
+
+  .f3-play svg {
+    width: 11px;
+    height: 11px;
+    fill: currentColor;
+  }
+
+  .f3-play .ico-pause {
+    display: none;
+  }
+
+  .f3-play[data-state="playing"] .ico-play {
+    display: none;
+  }
+
+  .f3-play[data-state="playing"] .ico-pause {
+    display: block;
+  }
+
+  .f3-progress {
+    position: relative;
+    flex: 1 1 auto;
+    min-width: 2rem;
+    height: 5px;
+    border-radius: 999px;
+    background: #e8e2d6;
+  }
+
+  .f3-fill {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: var(--rv-progress, 0%);
+    border-radius: 999px;
+    background: var(--teal);
+  }
+
+  .f3-head {
+    position: absolute;
+    top: -3px;
+    left: var(--rv-progress, 0%);
+    width: 2px;
+    height: 11px;
+    margin-left: -1px;
+    border-radius: 1px;
+    background: var(--ink);
+  }
+
+  .f3-time {
+    flex: none;
+    color: var(--ink-soft);
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+    white-space: nowrap;
+  }
+
+  .f3-resume {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.2rem 0.6rem;
+    margin-bottom: 0.55rem;
+    padding: 0.36rem 0.55rem;
+    border: 1px solid #bcd6d2;
+    border-radius: 6px;
+    background: var(--teal-mist);
+    color: var(--ink-soft);
+    font-family: var(--font-sans);
+    font-size: 0.76rem;
+    line-height: 1.45;
+  }
+
+  .f3-link {
+    padding: 0.25rem 0.1rem;
+    margin: -0.25rem -0.1rem;
+    border: 0;
+    background: none;
+    color: var(--teal-dark);
+    font: inherit;
+    font-weight: 650;
+    text-decoration: underline;
+    text-underline-offset: 0.16em;
+    cursor: pointer;
+  }
+
+  .f3-link:hover {
+    color: var(--ink);
+  }
+
+  .f3-transcript {
+    color: var(--ink);
+    font-family: var(--font-bangla);
+    font-size: clamp(1.08rem, 0.98rem + 0.4vw, 1.24rem);
+    line-height: 1.95;
+  }
+
+  .f3-word {
+    display: inline;
+    margin: 0;
+    padding: 0.08em 0.22em 0.14em;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    color: var(--ink);
+    font: inherit;
+    line-height: inherit;
+    cursor: pointer;
+    transition:
+      background-color 0.12s ease,
+      color 0.16s ease;
+  }
+
+  .f3-word:hover {
+    background: var(--paper-2);
+  }
+
+  .f3-word.is-done {
+    color: #6b6258;
+  }
+
+  .f3-word.is-current {
+    background: var(--amber);
+    color: var(--ink);
+  }
+
+  .f3-info {
+    min-height: 1.5em;
+    margin-top: 0.5rem;
+    padding-top: 0.5rem;
+    border-top: 1px solid var(--line);
+    color: var(--ink-soft);
+    font-family: var(--font-serif);
+    font-size: 0.8rem;
+    line-height: 1.5;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* 04 Check these first */
+
+  .f4-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    margin-bottom: 0.55rem;
+  }
+
+  .f4-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.26rem 0.6rem;
+    border: 1px solid var(--line-strong);
+    border-radius: 999px;
+    background: var(--card);
+    color: var(--ink-soft);
+    font-family: var(--font-sans);
+    font-size: 0.76rem;
+    font-weight: 600;
+    line-height: 1.4;
+  }
+
+  .f4-tab:hover {
+    border-color: var(--teal);
+    color: var(--ink);
+  }
+
+  .f4-tab.is-on {
+    border-color: var(--teal);
+    background: var(--teal);
+    color: #fff;
+  }
+
+  .f4-count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.2rem;
+    padding: 0 0.25rem;
+    border-radius: 999px;
+    background: var(--paper-2);
+    color: var(--ink-soft);
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    font-weight: 600;
+    line-height: 1.5;
+  }
+
+  .f4-tab.is-on .f4-count {
+    background: var(--amber);
+    color: var(--ink);
+  }
+
+  .f4-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    min-height: 92px;
+  }
+
+  .f4-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.2rem 0.55rem;
+    width: 100%;
+    padding: 0.46rem 0.65rem;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--card);
+    color: var(--ink);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition:
+      border-color 0.16s ease,
+      background-color 0.16s ease,
+      box-shadow 0.16s ease;
+  }
+
+  .f4-row:hover {
+    border-color: var(--teal);
+  }
+
+  .f4-row--mm {
+    border-color: var(--amber-line);
+  }
+
+  .f4-row.is-selected {
+    border-color: var(--teal-dark);
+    background: var(--teal-mist);
+    box-shadow: inset 3px 0 0 var(--teal);
+  }
+
+  .f4-row--mm.is-selected {
+    background: var(--amber-soft);
+    box-shadow: inset 3px 0 0 var(--amber-line);
+  }
+
+  .f4-time {
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .f4-word {
+    color: var(--ink);
+    font-family: var(--font-bangla);
+    font-size: 1.08rem;
+    font-weight: 600;
+    line-height: 1.6;
+  }
+
+  .f4-row--mm .f4-word {
+    text-decoration: underline dashed var(--amber-line) 2px;
+    text-underline-offset: 5px;
+  }
+
+  .f4-row--low .f4-word {
+    text-decoration: underline dotted #b23b2e 2px;
+    text-underline-offset: 5px;
+  }
+
+  .f4-flag {
+    margin-left: auto;
+    font-family: var(--font-sans);
+    font-size: 0.76rem;
+    font-weight: 600;
+    line-height: 1.5;
+    white-space: nowrap;
+  }
+
+  .f4-flag--mm {
+    color: #7a4a12;
+  }
+
+  .f4-flag--mm [lang="bn"] {
+    font-weight: 700;
+  }
+
+  .f4-flag--low {
+    color: #a33327;
+  }
+
+  .f4-note {
+    min-height: 3.1em;
+    margin-top: 0.55rem;
+    color: var(--ink-soft);
+    font-family: var(--font-serif);
+    font-size: 0.86rem;
+    line-height: 1.55;
+  }
+
+  /* 05 Export builder */
+
+  .f5-options {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    margin-bottom: 0.6rem;
+  }
+
+  .f5-note {
+    min-height: 1.45em;
+    margin: 0;
+    color: var(--muted);
+    font-family: var(--font-sans);
+    font-size: 0.78rem;
+    line-height: 1.45;
+  }
+
+  .f5-note.is-warn {
+    color: #7a3d0c;
+    font-weight: 650;
+  }
+
+  .f5-fields {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.28rem 0.7rem;
+  }
+
+  .f5-check {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.32rem;
+    padding: 0.2rem 0;
+    color: var(--ink-soft);
+    font-family: var(--font-sans);
+    font-size: 0.78rem;
+    font-weight: 550;
+    line-height: 1.5;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  .f5-check input {
+    width: 15px;
+    height: 15px;
+    margin: 0;
+    accent-color: var(--teal);
+    cursor: pointer;
+  }
+
+  .f5-preview {
+    height: 176px;
+    margin: 0;
+    padding: 0.5rem 0.65rem;
+    overflow: auto;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    color: var(--ink-soft);
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    line-height: 1.6;
+    white-space: pre;
+    tab-size: 2;
+    scrollbar-color: var(--line-strong) transparent;
+    scrollbar-width: thin;
+  }
+
+  .f5-preview code {
+    font: inherit;
+  }
+
+  .f5-meta {
+    margin-top: 0.45rem;
+    color: var(--muted);
+    font-family: var(--font-sans);
+    font-size: 0.74rem;
+    line-height: 1.4;
+  }
+
+  /* 06 Saved projects */
+
+  .f6-path {
+    display: flex;
+    align-items: center;
+    gap: 0.3rem;
+    margin-bottom: 0.5rem;
+    padding: 0.34rem 0.55rem;
+    color: var(--ink-soft);
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    line-height: 1.5;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+  }
+
+  .f6-path svg {
+    flex: none;
+    width: 14px;
+    height: 12px;
+    color: var(--teal);
+  }
+
+  .f6-slash {
+    color: var(--muted);
+  }
+
+  .f6-path-tag {
+    flex: none;
+    margin-left: auto;
+    color: var(--teal-dark);
+    font-family: var(--font-sans);
+    font-size: 0.62rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    line-height: 1.5;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  .f6-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .f6-row {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    padding: 0.52rem 0.55rem 0.52rem 0.65rem;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+  }
+
+  .f6-info {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .f6-name {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.2rem 0.45rem;
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 0.86rem;
+    font-weight: 700;
+    line-height: 1.35;
+  }
+
+  .f6-badge {
+    display: inline-flex;
+    padding: 0.08rem 0.42rem;
+    border: 1px solid var(--amber-line);
+    border-radius: 999px;
+    background: var(--amber-soft);
+    color: #6b430a;
+    font-family: var(--font-sans);
+    font-size: 0.62rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    line-height: 1.45;
+    white-space: nowrap;
+  }
+
+  .f6-meta {
+    margin-top: 0.12rem;
+    color: var(--muted);
+    font-family: var(--font-sans);
+    font-size: 0.72rem;
+    line-height: 1.45;
+  }
+
+  .f6-bar {
+    display: block;
+    height: 4px;
+    margin-top: 0.32rem;
+    overflow: hidden;
+    border-radius: 999px;
+    background: #e8e2d6;
+  }
+
+  .f6-fill {
+    display: block;
+    width: 0%;
+    height: 100%;
+    border-radius: 999px;
+    background: var(--teal);
+    transition: width 1s cubic-bezier(0.22, 0.61, 0.36, 1);
+  }
+
+  .f6-btn {
+    flex: none;
+    min-height: 32px;
+    padding: 0.3rem 0.65rem;
+    border: 1px solid var(--line-strong);
+    border-radius: 6px;
+    font-family: var(--font-sans);
+    font-size: 0.75rem;
+    font-weight: 650;
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+
+  .f6-btn--primary {
+    border-color: var(--teal);
+    background: var(--teal);
+    color: #fff;
+  }
+
+  .f6-btn--primary:hover {
+    border-color: var(--teal-dark);
+    background: var(--teal-dark);
+  }
+
+  .f6-btn--ghost {
+    border-color: var(--line-strong);
+    background: transparent;
+    color: var(--ink);
+  }
+
+  .f6-btn--ghost:hover {
+    border-color: var(--ink);
+    background: var(--card);
+  }
+
+  .f6-btn:disabled {
+    border-color: var(--line);
+    background: var(--paper-2);
+    color: var(--muted);
+    cursor: default;
+  }
+
+  .f6-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.35rem 0.6rem;
+    margin-top: 0.55rem;
+    padding-top: 0.55rem;
+    border-top: 1px solid var(--line);
+  }
+
+  .f6-status {
+    flex: 1 1 12rem;
+    min-height: 3em;
+    color: var(--ink-soft);
+    font-family: var(--font-sans);
+    font-size: 0.75rem;
+    line-height: 1.5;
+  }
+
+  .f6-reset {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    min-height: 32px;
+    padding: 0.2rem 0;
+    border: 0;
+    background: none;
+    color: var(--teal-dark);
+    font-family: var(--font-sans);
+    font-size: 0.73rem;
+    font-weight: 650;
+    line-height: 1.4;
+    text-decoration: underline;
+    text-underline-offset: 0.16em;
+    cursor: pointer;
+  }
+
+  .f6-reset:hover {
+    color: var(--ink);
+  }
+
+  @media (max-width: 900px) {
+    .features-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  @media (max-width: 560px) {
+    .fcard {
+      padding: 1.05rem 1rem 1.1rem;
+      box-shadow: 5px 5px 0 #e6dfd3;
+    }
+
+    .fwidget {
+      padding: 0.8rem 0.8rem 0.85rem;
+    }
+
+    .f5-preview {
+      height: 180px;
+    }
+  }
+</style>
+
+<script>
+  import { initFeatures } from "../scripts/features";
+  initFeatures();
+</script>

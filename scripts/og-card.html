@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <link
+      rel="stylesheet"
+      href="{{ROOT}}node_modules/@fontsource/noto-serif/latin-400.css"
+    />
+    <link
+      rel="stylesheet"
+      href="{{ROOT}}node_modules/@fontsource/noto-serif/latin-600.css"
+    />
+    <link
+      rel="stylesheet"
+      href="{{ROOT}}node_modules/@fontsource/noto-serif/latin-700.css"
+    />
+    <link
+      rel="stylesheet"
+      href="{{ROOT}}node_modules/@fontsource/noto-serif-bengali/bengali-400.css"
+    />
+    <link
+      rel="stylesheet"
+      href="{{ROOT}}node_modules/@fontsource/noto-serif-bengali/bengali-600.css"
+    />
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        width: 1200px;
+        height: 630px;
+        margin: 0;
+        padding: 0;
+        overflow: hidden;
+      }
+
+      body {
+        background: #faf8f4;
+        color: #2a2622;
+        font-family: "Noto Serif", Georgia, serif;
+      }
+
+      .og {
+        position: relative;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 430px;
+        column-gap: 52px;
+        width: 1200px;
+        height: 630px;
+        padding: 52px 64px 48px 76px;
+        overflow: hidden;
+      }
+
+      .og::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: 0;
+        width: 14px;
+        background: #1f5f5b;
+      }
+
+      .og::after {
+        content: "";
+        position: absolute;
+        right: 0;
+        bottom: 0;
+        width: 210px;
+        height: 14px;
+        background: #ffd24a;
+      }
+
+      .left {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 15px;
+      }
+
+      .brand img {
+        width: 58px;
+        height: 58px;
+        border-radius: 14px;
+      }
+
+      .brand span {
+        font-size: 37px;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        line-height: 1;
+      }
+
+      .kicker {
+        margin: 30px 0 0;
+        color: #1f5f5b;
+        font-family: system-ui, "Segoe UI", sans-serif;
+        font-size: 14px;
+        font-weight: 700;
+        letter-spacing: 0.145em;
+        text-transform: uppercase;
+      }
+
+      h1 {
+        margin: 13px 0 0;
+        font-size: 63px;
+        font-weight: 600;
+        line-height: 1.07;
+        letter-spacing: -0.032em;
+      }
+
+      .hl {
+        display: inline-block;
+        margin-left: -4px;
+        padding: 2px 10px 8px;
+        background: #ffd24a;
+        border-radius: 4px;
+      }
+
+      .lead {
+        margin: 21px 0 0;
+        max-width: 570px;
+        color: #4c453e;
+        font-size: 21px;
+        line-height: 1.5;
+      }
+
+      .foot {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        margin-top: auto;
+        padding-top: 18px;
+        border-top: 1px solid #e2dbcf;
+        color: #675e54;
+        font-family: system-ui, "Segoe UI", sans-serif;
+        font-size: 14.5px;
+        line-height: 1.4;
+      }
+
+      .foot strong {
+        color: #1f5f5b;
+        font-weight: 700;
+      }
+
+      .demo {
+        align-self: center;
+        overflow: hidden;
+        background: #fffdf9;
+        border: 1.5px solid #c8bfb0;
+        border-radius: 20px;
+        box-shadow: 14px 14px 0 #dcebe9;
+      }
+
+      .demo-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 15px 18px 15px 22px;
+        border-bottom: 1px solid #e2dbcf;
+        color: #4c453e;
+        font-family: system-ui, "Segoe UI", sans-serif;
+        font-size: 11.5px;
+        font-weight: 700;
+        letter-spacing: 0.11em;
+        text-transform: uppercase;
+      }
+
+      .demo-label {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .dot {
+        width: 10px;
+        height: 10px;
+        background: #ffd24a;
+        border: 1px solid #e6b733;
+        border-radius: 3px;
+      }
+
+      .note {
+        color: #675e54;
+        font-weight: 600;
+        letter-spacing: 0.06em;
+      }
+
+      .tab {
+        padding: 5px 10px;
+        background: #ffd24a;
+        border: 1px solid #e6b733;
+        border-radius: 5px;
+        color: #2a2622;
+      }
+
+      .wave {
+        position: relative;
+        display: flex;
+        align-items: center;
+        gap: 2.5px;
+        height: 58px;
+        margin: 20px 22px 0;
+      }
+
+      .wave i {
+        flex: 1 1 0;
+        min-width: 2px;
+        background: #1f5f5b;
+        border-radius: 2px;
+      }
+
+      .wave i.muted {
+        background: #d8d0c2;
+      }
+
+      .words {
+        padding: 14px 22px 20px;
+        border-bottom: 1px solid #e2dbcf;
+        font-family: "Noto Serif Bengali", "Noto Serif", serif;
+        font-size: 27px;
+        line-height: 1.95;
+        color: #2a2622;
+      }
+
+      .words mark {
+        padding: 1px 5px;
+        background: #ffd24a;
+        border-radius: 4px;
+        color: #2a2622;
+      }
+
+      .meta-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 14px 22px 16px;
+        background: #f6f2ea;
+        font-family: Consolas, "Cascadia Mono", "Noto Serif Bengali", monospace;
+        font-size: 13.5px;
+        line-height: 1.4;
+      }
+
+      .meta-row .time {
+        color: #1f5f5b;
+        font-weight: 700;
+      }
+
+      .meta-row .conf {
+        color: #675e54;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="og">
+      <div class="left">
+        <div class="brand">
+          <img src="{{ROOT}}public/app-icon.png" alt="KiBolo icon" />
+          <span>KiBolo</span>
+        </div>
+
+        <p class="kicker">Word-level timestamps · Windows desktop app</p>
+
+        <h1>Know when<br /><span class="hl">every word</span><br />is spoken.</h1>
+
+        <p class="lead">
+          Turn narration and an optional script into word-level JSON, SRT and
+          VTT. Built for Bangla.
+        </p>
+
+        <div class="foot">
+          <span><strong>v0.1.0</strong> · Free and open source (MIT)</span>
+          <span>github.com/ihkcreations/KiBolo</span>
+        </div>
+      </div>
+
+      <div class="demo">
+        <div class="demo-top">
+          <span class="demo-label"><span class="dot"></span> Sample preview</span>
+          <span class="tab">JSON</span>
+        </div>
+        <div class="wave" aria-hidden="true">{{BARS}}</div>
+        <div class="words" lang="bn">
+          ভোরের বাতাসে <mark>চায়ের</mark> দোকানটি ধীরে ধীরে জেগে ওঠে।
+        </div>
+        <div class="meta-row">
+          <span class="time">start 1.52 → end 1.84 s</span>
+          <span class="conf">confidence 0.963</span>
+        </div>
+      </div>
+    </div>
+  </body>
+</html>

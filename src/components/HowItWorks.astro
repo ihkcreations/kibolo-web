@@ -1,0 +1,1724 @@
+---
+import { MARKET_DAY } from "../data/samples";
+import { PIPELINE_STAGES, SCENARIOS } from "../data/pipeline";
+import StateIcon from "./StateIcon.astro";
+
+const stages = [
+  {
+    id: "prepare",
+    num: "01",
+    title: "Prepare",
+    tag: "On your computer",
+    tone: "local",
+    body: "Copies the audio into the project folder, mixes it down to mono and resamples it to 16 kHz. WAV, MP3, FLAC and OGG are supported.",
+    detail: "Output: mono 16 kHz FLAC, under 14 MB",
+  },
+  {
+    id: "transcribe",
+    num: "02",
+    title: "Transcribe",
+    tag: "Google Gemini · optional",
+    tone: "google",
+    body: "Sends the prepared audio to Gemini for a verbatim transcript with numbers written as digits. Skipped when no key is saved and you provided a script.",
+    detail:
+      "Uploads the prepared FLAC to Google. Reused on resume when a transcript is already saved.",
+  },
+  {
+    id: "model",
+    num: "03",
+    title: "Load model",
+    tag: "One-time download",
+    tone: "download",
+    body: "Downloads Meta's MMS forced-alignment model on first use, with resume support, then loads it locally. Later jobs reuse it.",
+    detail: "About 1.2 GB, kept in your data folder",
+  },
+  {
+    id: "align",
+    num: "04",
+    title: "Align",
+    tag: "On your computer",
+    tone: "local",
+    body: "Converts each word to the sounds the aligner expects, runs forced alignment on your CPU in 20-second windows, trims word ends to voiced audio, and records start, end and a confidence score.",
+    detail: "20-second windows, CPU only, confidence per word",
+  },
+  {
+    id: "compare",
+    num: "05",
+    title: "Compare",
+    tag: "On your computer",
+    tone: "local",
+    body: "Compares your script with Gemini's saved transcript, marks the words that differ and records what Gemini heard. Your script stays the source of truth.",
+    detail:
+      "Runs locally. Needs a script and a Gemini transcript, so it is skipped without a key.",
+  },
+];
+
+const id = (n: number) => {
+  const x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+  return x - Math.floor(x);
+};
+const stereoL = Array.from({ length: 11 }, (_, i) =>
+  Math.round(32 + id(i + 1) * 66),
+);
+const stereoR = Array.from({ length: 11 }, (_, i) =>
+  Math.round(28 + id(i + 21) * 68),
+);
+const monoBars = Array.from({ length: 15 }, (_, i) =>
+  Math.round(34 + id(i + 41) * 64),
+);
+
+const ALIGN_FROM = 0.2;
+const ALIGN_TO = 3.55;
+const alignPct = (seconds: number) =>
+  ((seconds - ALIGN_FROM) / (ALIGN_TO - ALIGN_FROM)) * 100;
+const alignWord = MARKET_DAY.words[2];
+
+const mismatchIndex = MARKET_DAY.words.findIndex((w) => w.scriptMismatch);
+const mismatchWord = MARKET_DAY.words[mismatchIndex];
+const scriptTokens = MARKET_DAY.script.split(" ");
+const heardTokens = MARKET_DAY.heard.split(" ");
+
+const firstScenario = SCENARIOS[0];
+---
+
+<section
+  id="how-it-works"
+  class="section section--teal"
+  aria-labelledby="how-title"
+  data-hiw
+>
+  <div class="container how-grid">
+    <div class="how-intro" data-reveal>
+      <p class="eyebrow"><span class="eyebrow-num">02</span> How it works</p>
+      <h2 id="how-title" class="section-title">
+        Five stages. Audio leaves your computer in one.
+      </h2>
+      <p class="section-lead">
+        Preparation, model loading, alignment and the script check run on your
+        computer. Only Transcribe sends audio to Google, and with a script it
+        is optional. Every stage reports its progress in the app.
+      </p>
+
+      <div class="how-run" data-js-only>
+        <p class="how-run-label" id="how-run-label">
+          Choose a way to run the sample
+        </p>
+        <div
+          class="how-run-tabs"
+          role="group"
+          aria-labelledby="how-run-label"
+        >
+          {
+            SCENARIOS.map((scenario, i) => (
+              <button
+                type="button"
+                class:list={["how-run-tab", { "is-on": i === 0 }]}
+                data-scenario={scenario.id}
+                aria-pressed={i === 0 ? "true" : "false"}
+              >
+                {scenario.label}
+              </button>
+            ))
+          }
+        </div>
+        <p class="how-run-desc" data-scenario-desc aria-live="polite">
+          {firstScenario.desc}
+        </p>
+      </div>
+
+      <div class="how-note">
+        <p>
+          <strong>No Gemini key?</strong> With a script, stages 2 and 5 are
+          skipped and your exact words are still timed locally. Audio-only mode
+          needs a key, because Gemini supplies the transcript.
+        </p>
+      </div>
+    </div>
+
+    <div class="how-main">
+      <div class="hp-console" data-console data-reveal>
+        <div class="hp-head">
+          <div>
+            <p class="hp-title" data-console-title>Finished</p>
+            <p class="hp-file">market-day.wav</p>
+          </div>
+          <span class="hp-sim">Simulated run</span>
+        </div>
+
+        <div class="hp-bar-row">
+          <div
+            class="hp-bar"
+            role="progressbar"
+            aria-valuemin="0"
+            aria-valuemax="100"
+            aria-valuenow="100"
+            aria-label="Overall progress in the simulated run"
+            data-console-bar
+          >
+            <span class="hp-bar-fill" data-console-fill style="width: 100%"></span>
+          </div>
+          <span class="hp-pct" data-console-pct>100%</span>
+        </div>
+
+        <div class="hp-meta">
+          <span data-console-step>All stages finished</span>
+          <span class="hp-elapsed" data-console-elapsed>8s elapsed</span>
+        </div>
+
+        <p class="hp-live" data-console-live>
+          {firstScenario.finalMessage}
+        </p>
+        <span
+          class="visually-hidden"
+          role="status"
+          data-console-announce></span>
+
+        <div class="hp-path" data-console-pathbox>
+          <span class="hp-path-label">Data path</span>
+          <span class="hp-path-text" data-console-path>
+            {firstScenario.pathDone}
+          </span>
+        </div>
+
+        <ol class="hp-stages" role="list">
+          {
+            PIPELINE_STAGES.map((stage) => (
+              <li class="hp-stage" data-cstage={stage.id} data-state="done">
+                <button
+                  type="button"
+                  class="hp-cbtn"
+                  data-stage-jump={stage.id}
+                  disabled
+                >
+                  <StateIcon />
+                  <span class="hp-cbody">
+                    <span class="hp-ctop">
+                      <span class="hp-cname">{stage.label}</span>
+                      <span class="hp-cstate" data-cstate>
+                        Done
+                      </span>
+                    </span>
+                    <span class="hp-mini" data-cmini>
+                      <span
+                        class="hp-mini-fill"
+                        data-cfill
+                        style="width: 100%"
+                      ></span>
+                    </span>
+                  </span>
+                </button>
+              </li>
+            ))
+          }
+        </ol>
+
+        <div class="hp-actions">
+          <button
+            type="button"
+            class="hp-run"
+            data-console-run
+            data-state="done"
+            data-js-only
+            disabled
+          >
+            <svg class="ico-play" viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M4.6 2.6v10.8L13.4 8 4.6 2.6Z"></path>
+            </svg>
+            <svg class="ico-pause" viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M3.8 2.8h3.1v10.4H3.8zM9.1 2.8h3.1v10.4H9.1z"></path>
+            </svg>
+            <span data-run-label>Replay</span>
+          </button>
+          <p class="hp-hint" data-console-hint data-js-only>
+            Click any stage to jump to its card.
+          </p>
+        </div>
+
+        <p class="hp-foot">
+          Simulated run with the sample clip. Real jobs take longer, and the
+          first run also downloads the 1.2 GB model.
+        </p>
+      </div>
+
+      <ol class="hcards" role="list">
+        {
+          stages.map((stage, i) => (
+            <li
+              class="hcard"
+              data-stage-card={stage.id}
+              data-state="done"
+              data-reveal
+              style={`--reveal-delay: ${i * 60}ms`}
+            >
+              <div class="hcard-head">
+                <span class="hcard-num" aria-hidden="true">
+                  {stage.num}
+                </span>
+                <h3>{stage.title}</h3>
+                <span class={`hcard-tag hcard-tag--${stage.tone}`}>
+                  {stage.tag}
+                </span>
+                <span class="hcard-state">
+                  <StateIcon />
+                  <span data-card-state>Done</span>
+                </span>
+              </div>
+
+              <p class="hcard-body">{stage.body}</p>
+
+              {stage.id === "prepare" && (
+                <div class="hcard-visual">
+                  <div class="hflow hflow--prep" aria-hidden="true">
+                    <div class="v-stereo">
+                      <div class="v-chan">
+                        <span class="v-chan-label">L</span>
+                        <span class="v-wave v-wave--stereo">
+                          {stereoL.map((h, k) => (
+                            <span style={`--h:${h}%;--i:${k}`} />
+                          ))}
+                        </span>
+                      </div>
+                      <div class="v-chan">
+                        <span class="v-chan-label">R</span>
+                        <span class="v-wave v-wave--stereo">
+                          {stereoR.map((h, k) => (
+                            <span style={`--h:${h}%;--i:${k}`} />
+                          ))}
+                        </span>
+                      </div>
+                    </div>
+                    <span class="v-link">
+                      <svg viewBox="0 0 36 12">
+                        <path
+                          d="M1 6h32m0 0l-6-5m6 5l-6 5"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="1.6"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                        />
+                      </svg>
+                    </span>
+                    <div class="v-mono">
+                      <span class="v-wave v-wave--mono">
+                        {monoBars.map((h, k) => (
+                          <span style={`--h:${h}%;--i:${k}`} />
+                        ))}
+                      </span>
+                      <span class="v-chips">
+                        <span class="v-chip">Mono</span>
+                        <span class="v-chip">16 kHz</span>
+                        <span class="v-chip v-chip--teal">FLAC</span>
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {stage.id === "transcribe" && (
+                <div class="hcard-visual">
+                  <div class="hflow hflow--tx" aria-hidden="true">
+                    <div class="v-packet">
+                      <span class="v-kicker">Upload</span>
+                      <span class="v-packet-name">market-day.flac</span>
+                      <span class="v-packet-meta">16 kHz · under 14 MB</span>
+                    </div>
+                    <span class="v-link v-link--net">
+                      <svg viewBox="0 0 36 12">
+                        <path
+                          d="M1 6h32m0 0l-6-5m6 5l-6 5"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="1.6"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                        />
+                      </svg>
+                      <span class="v-link-tag">to Gemini</span>
+                    </span>
+                    <div class="v-transcript">
+                      <span class="v-kicker v-kicker--teal">
+                        Gemini transcript
+                      </span>
+                      <p class="v-bn" lang="bn">
+                        {MARKET_DAY.heard}
+                      </p>
+                    </div>
+                  </div>
+                  <p class="v-skip">
+                    Skipped: no usable key, so your script is aligned without a
+                    Gemini check.
+                  </p>
+                </div>
+              )}
+
+              {stage.id === "model" && (
+                <div class="hcard-visual">
+                  <div class="hflow hflow--model" aria-hidden="true">
+                    <div class="v-model-head">
+                      <span class="v-doc">
+                        <svg viewBox="0 0 24 28">
+                          <path
+                            d="M5 2h9l5 5v19H5z"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="1.8"
+                            stroke-linejoin="round"
+                          />
+                          <path
+                            d="M14 2v5h5M8 13h8M8 17h8M8 21h5"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="1.8"
+                            stroke-linecap="round"
+                          />
+                        </svg>
+                      </span>
+                      <span class="v-model-text">
+                        <strong>MMS alignment model</strong>
+                        <span>Meta · kept in your data folder</span>
+                      </span>
+                      <span class="v-model-size">1.2 GB</span>
+                    </div>
+                    <div class="v-segs">
+                      {Array.from({ length: 16 }, (_, k) => (
+                        <span style={`--i:${k}`} />
+                      ))}
+                    </div>
+                    <div class="v-chips">
+                      <span class="v-chip v-chip--amber">Downloaded once</span>
+                      <span class="v-chip v-chip--teal">Resume supported</span>
+                      <span class="v-chip">Reused by later jobs</span>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {stage.id === "align" && (
+                <div class="hcard-visual">
+                  <div class="hflow hflow--align" aria-hidden="true">
+                    <div class="v-wins">
+                      <span class="v-win">0:00 to 0:20</span>
+                      <span class="v-win">0:20 to 0:40</span>
+                      <span class="v-win">0:40 to 1:00</span>
+                    </div>
+                    <div class="v-timing">
+                      {MARKET_DAY.words.map((word, k) => (
+                        <span
+                          class:list={["v-tblock", { "is-on": k === 2 }]}
+                          style={`left:${alignPct(word.start).toFixed(3)}%;width:${alignPct(word.end - word.start).toFixed(3)}%`}
+                        />
+                      ))}
+                    </div>
+                    <div class="v-meta-row">
+                      <span>
+                        <span class="v-meta-k">start</span>{" "}
+                        {alignWord.start.toFixed(2)} s
+                      </span>
+                      <span>
+                        <span class="v-meta-k">end</span>{" "}
+                        {alignWord.end.toFixed(2)} s
+                      </span>
+                      <span>
+                        <span class="v-meta-k">confidence</span>{" "}
+                        {alignWord.confidence.toFixed(2)}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {stage.id === "compare" && (
+                <div class="hcard-visual">
+                  <div class="hflow hflow--cmp" aria-hidden="true">
+                    <div class="v-cmp-row">
+                      <span class="v-cmp-label">Script</span>
+                      <p class="v-bn" lang="bn">
+                        {scriptTokens.map((token, k) => (
+                          <>
+                            {k === mismatchIndex ? (
+                              <mark class="v-mark">{token}</mark>
+                            ) : (
+                              token
+                            )}
+                            {k < scriptTokens.length - 1 ? " " : ""}
+                          </>
+                        ))}
+                      </p>
+                    </div>
+                    <div class="v-cmp-row">
+                      <span class="v-cmp-label">Heard</span>
+                      <p class="v-bn" lang="bn">
+                        {heardTokens.map((token, k) => (
+                          <>
+                            {k === mismatchIndex ? (
+                              <mark class="v-mark v-mark--heard">
+                                {token}
+                              </mark>
+                            ) : (
+                              token
+                            )}
+                            {k < heardTokens.length - 1 ? " " : ""}
+                          </>
+                        ))}
+                      </p>
+                    </div>
+                    <div class="v-cmp-tags">
+                      <code>scriptMismatch: true</code>
+                      <code>heard: "{mismatchWord.heard}"</code>
+                    </div>
+                  </div>
+                  <p class="v-skip">
+                    Skipped: needs both a script and a Gemini transcript.
+                  </p>
+                </div>
+              )}
+
+              <p class="hcard-detail">{stage.detail}</p>
+            </li>
+          ))
+        }
+      </ol>
+    </div>
+  </div>
+</section>
+
+<style>
+  .how-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.18fr);
+    align-items: start;
+    gap: clamp(2.5rem, 5vw, 4.25rem);
+  }
+
+  .how-intro {
+    position: sticky;
+    top: 94px;
+  }
+
+  .how-run {
+    margin-top: 1.75rem;
+    padding: 1rem 1.05rem 1.05rem;
+    border: 1px solid rgb(250 248 244 / 0.24);
+    border-radius: 12px;
+    background: var(--teal-dark);
+  }
+
+  .how-run-label {
+    margin-bottom: 0.6rem;
+    color: var(--amber);
+    font-family: var(--font-sans);
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.13em;
+    line-height: 1.3;
+    text-transform: uppercase;
+  }
+
+  .how-run-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+  }
+
+  .how-run-tab {
+    padding: 0.42rem 0.68rem;
+    border: 1px solid rgb(250 248 244 / 0.28);
+    border-radius: 6px;
+    background: transparent;
+    color: #d7e5e2;
+    font-family: var(--font-sans);
+    font-size: 0.8rem;
+    font-weight: 600;
+    line-height: 1.2;
+  }
+
+  .how-run-tab:hover {
+    border-color: rgb(250 248 244 / 0.6);
+    color: var(--paper);
+  }
+
+  .how-run-tab.is-on {
+    border-color: var(--amber);
+    background: var(--amber);
+    color: var(--ink);
+    font-weight: 700;
+  }
+
+  .how-run-tab.is-on:hover {
+    color: var(--ink);
+  }
+
+  .how-run-desc {
+    min-height: 4.8em;
+    margin-top: 0.7rem;
+    color: #d7e5e2;
+    font-family: var(--font-sans);
+    font-size: 0.84rem;
+    line-height: 1.6;
+  }
+
+  .how-note {
+    margin-top: 1.35rem;
+    padding-left: 1.1rem;
+    border-left: 2px solid var(--amber);
+    color: #cfe0dd;
+    font-size: 0.95rem;
+    line-height: 1.62;
+  }
+
+  .how-note strong {
+    color: var(--paper);
+    font-weight: 600;
+  }
+
+  .how-main {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    min-width: 0;
+  }
+
+  /* Simulated pipeline console */
+
+  .hp-console {
+    color: var(--ink);
+    background: var(--card);
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-lg);
+    padding: clamp(1.1rem, 2.2vw, 1.5rem);
+    box-shadow: 10px 10px 0 var(--teal-deep);
+  }
+
+  .hp-console :global(:focus-visible),
+  .hcard :global(:focus-visible) {
+    outline-color: var(--teal);
+  }
+
+  .hp-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+
+  .hp-title {
+    margin: 0;
+    color: var(--ink);
+    font-family: var(--font-serif);
+    font-size: 1.2rem;
+    font-weight: 600;
+    line-height: 1.25;
+    letter-spacing: -0.012em;
+  }
+
+  .hp-file {
+    margin: 0.18rem 0 0;
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    line-height: 1.4;
+  }
+
+  .hp-sim {
+    flex: none;
+    padding: 0.2rem 0.55rem;
+    border: 1px solid var(--amber-line);
+    border-radius: 999px;
+    background: var(--amber-soft);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 0.63rem;
+    font-weight: 700;
+    letter-spacing: 0.09em;
+    line-height: 1.5;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  .hp-bar-row {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    margin-top: 0.95rem;
+  }
+
+  .hp-bar {
+    flex: 1 1 auto;
+    height: 12px;
+    overflow: hidden;
+    border-radius: 999px;
+    background: #e8e2d6;
+  }
+
+  .hp-bar-fill {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border-radius: 999px;
+    background: var(--teal);
+    transition: width 0.18s linear;
+  }
+
+  .hp-pct {
+    min-width: 3.1rem;
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 1.12rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+    text-align: right;
+  }
+
+  .hp-meta {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.2rem 0.75rem;
+    margin-top: 0.45rem;
+    color: var(--ink-soft);
+    font-family: var(--font-sans);
+    font-size: 0.78rem;
+    line-height: 1.45;
+  }
+
+  .hp-elapsed {
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .hp-live {
+    min-height: 1.5em;
+    margin-top: 0.4rem;
+    color: var(--muted);
+    font-family: var(--font-sans);
+    font-size: 0.8rem;
+    line-height: 1.5;
+  }
+
+  .hp-path {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.25rem 0.55rem;
+    margin-top: 0.45rem;
+    padding: 0.55rem 0.7rem;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--paper-2);
+    font-family: var(--font-sans);
+    font-size: 0.78rem;
+    line-height: 1.5;
+    transition:
+      background-color 0.2s ease,
+      border-color 0.2s ease;
+  }
+
+  .hp-path-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    color: var(--teal-dark);
+    font-size: 0.64rem;
+    font-weight: 700;
+    letter-spacing: 0.11em;
+    line-height: 1.5;
+    text-transform: uppercase;
+  }
+
+  .hp-path-label::before {
+    content: "";
+    width: 7px;
+    height: 7px;
+    border-radius: 2px;
+    background: var(--teal);
+  }
+
+  .hp-path-text {
+    flex: 1 1 14rem;
+    color: var(--ink-soft);
+  }
+
+  .hp-path.is-net {
+    border-color: var(--amber-line);
+    background: var(--amber-soft);
+  }
+
+  .hp-path.is-net .hp-path-label {
+    color: var(--ink);
+  }
+
+  .hp-path.is-net .hp-path-label::before {
+    background: #b9770e;
+  }
+
+  .hp-stages {
+    display: flex;
+    flex-direction: column;
+    margin: 0.85rem 0 0;
+    padding: 0;
+    list-style: none;
+    border-top: 1px solid var(--line);
+  }
+
+  .hp-stage {
+    border-bottom: 1px solid var(--line);
+  }
+
+  .hp-cbtn {
+    display: grid;
+    grid-template-columns: 20px minmax(0, 1fr);
+    gap: 0.6rem;
+    align-items: start;
+    width: 100%;
+    padding: 0.5rem 0.2rem;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+  }
+
+  .hp-cbtn:hover:not(:disabled) {
+    background: var(--paper-2);
+  }
+
+  .hp-cbtn:disabled {
+    cursor: default;
+  }
+
+  .hp-cbtn .state-ico {
+    margin-top: 1px;
+  }
+
+  .hp-cbody {
+    display: block;
+    min-width: 0;
+  }
+
+  .hp-ctop {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0 0.6rem;
+  }
+
+  .hp-cname {
+    color: var(--ink-soft);
+    font-family: var(--font-sans);
+    font-size: 0.83rem;
+    font-weight: 600;
+    line-height: 1.4;
+  }
+
+  .hp-stage[data-state="pending"] .hp-cname {
+    color: var(--muted);
+    font-weight: 500;
+  }
+
+  .hp-stage[data-state="active"] .hp-cname {
+    color: var(--ink);
+  }
+
+  .hp-cstate {
+    flex: none;
+    margin-left: auto;
+    color: var(--muted);
+    font-family: var(--font-sans);
+    font-size: 0.74rem;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.5;
+    white-space: nowrap;
+  }
+
+  .hp-stage[data-state="done"] .hp-cstate {
+    color: var(--ok);
+  }
+
+  .hp-stage[data-state="active"] .hp-cstate {
+    color: var(--teal-dark);
+    font-weight: 600;
+  }
+
+  .hp-mini {
+    display: block;
+    height: 5px;
+    margin-top: 0.34rem;
+    overflow: hidden;
+    border-radius: 999px;
+    background: #e8e2d6;
+  }
+
+  .hp-mini-fill {
+    display: block;
+    width: 0%;
+    height: 100%;
+    border-radius: 999px;
+    background: var(--teal);
+    transition: width 0.18s linear;
+  }
+
+  .hp-stage[data-state="done"] .hp-mini-fill {
+    background: var(--ok);
+  }
+
+  .hp-stage[data-state="skipped"] .hp-mini-fill {
+    background: #9a9184;
+  }
+
+  .hp-mini.is-indet .hp-mini-fill {
+    animation: hp-slide 1.3s ease-in-out infinite;
+  }
+
+  @keyframes hp-slide {
+    from {
+      margin-left: -40%;
+    }
+    to {
+      margin-left: 100%;
+    }
+  }
+
+  .hp-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.55rem 0.85rem;
+    margin-top: 0.95rem;
+  }
+
+  .hp-run {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    min-height: 40px;
+    padding: 0.45rem 1rem;
+    border: 1px solid var(--teal);
+    border-radius: 6px;
+    background: var(--teal);
+    color: #fff;
+    font-family: var(--font-sans);
+    font-size: 0.84rem;
+    font-weight: 650;
+    line-height: 1.2;
+    transition:
+      background-color 0.2s var(--ease-out),
+      border-color 0.2s var(--ease-out);
+  }
+
+  .hp-run:hover {
+    border-color: var(--teal-dark);
+    background: var(--teal-dark);
+  }
+
+  .hp-run svg {
+    width: 13px;
+    height: 13px;
+    fill: currentColor;
+  }
+
+  .hp-run .ico-pause {
+    display: none;
+  }
+
+  .hp-run[data-state="running"] .ico-play {
+    display: none;
+  }
+
+  .hp-run[data-state="running"] .ico-pause {
+    display: block;
+  }
+
+  .hp-hint {
+    flex: 1 1 12rem;
+    color: var(--muted);
+    font-family: var(--font-sans);
+    font-size: 0.78rem;
+    line-height: 1.5;
+  }
+
+  .hp-foot {
+    margin-top: 0.8rem;
+    padding-top: 0.7rem;
+    border-top: 1px solid var(--line);
+    color: var(--muted);
+    font-family: var(--font-sans);
+    font-size: 0.74rem;
+    line-height: 1.55;
+  }
+
+  /* Stage cards */
+
+  .hcards {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .hcard {
+    min-width: 0;
+    padding: clamp(1.05rem, 2vw, 1.35rem) clamp(1.1rem, 2.2vw, 1.5rem)
+      clamp(1.05rem, 2vw, 1.25rem);
+    color: var(--ink);
+    background: var(--card);
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-lg);
+    transition:
+      border-color 0.25s ease,
+      box-shadow 0.25s ease;
+  }
+
+  .hcard[data-state="active"] {
+    border-color: var(--teal);
+    box-shadow: 5px 5px 0 var(--teal-soft);
+  }
+
+  .hcard.is-jump {
+    border-color: var(--amber-line);
+    box-shadow: 5px 5px 0 var(--amber);
+  }
+
+  .hcard-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem 0.65rem;
+  }
+
+  .hcard-num {
+    color: var(--teal);
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    line-height: 1;
+  }
+
+  .hcard h3 {
+    color: var(--ink);
+    font-size: clamp(1.22rem, 1.08rem + 0.4vw, 1.4rem);
+    line-height: 1.25;
+    letter-spacing: -0.014em;
+  }
+
+  .hcard-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.36rem;
+    padding: 0.2rem 0.55rem;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    font-family: var(--font-sans);
+    font-size: 0.62rem;
+    font-weight: 700;
+    letter-spacing: 0.085em;
+    line-height: 1.4;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  .hcard-tag::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+
+  .hcard-tag--local {
+    background: var(--teal-soft);
+    color: var(--teal-dark);
+  }
+
+  .hcard-tag--google {
+    border-color: var(--amber-line);
+    background: var(--amber);
+    color: var(--ink);
+  }
+
+  .hcard-tag--download {
+    border-color: var(--line-strong);
+    background: var(--paper-2);
+    color: var(--ink-soft);
+  }
+
+  .hcard-state {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    margin-left: auto;
+    color: var(--muted);
+    font-family: var(--font-sans);
+    font-size: 0.73rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.3;
+    white-space: nowrap;
+  }
+
+  .hcard-state .state-ico,
+  .hcard-state .state-ico svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  .hcard-state .state-ico .ico-spin {
+    width: 14px;
+    height: 14px;
+    margin: 1px;
+    border-width: 2px;
+  }
+
+  .hcard[data-state="done"] .hcard-state {
+    color: var(--ok);
+  }
+
+  .hcard[data-state="active"] .hcard-state {
+    color: var(--teal-dark);
+  }
+
+  .hcard-body {
+    max-width: 42rem;
+    margin-top: 0.55rem;
+    color: var(--ink-soft);
+    font-size: 0.96rem;
+    line-height: 1.64;
+  }
+
+  .hcard-visual {
+    display: flex;
+    align-items: center;
+    min-height: 110px;
+    margin-top: 0.85rem;
+    padding: 0.8rem 0.9rem;
+    background: #f6f2ea;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+  }
+
+  .hcard[data-state="skipped"] .hcard-visual {
+    background: var(--paper-2);
+    border-style: dashed;
+  }
+
+  .hcard-detail {
+    position: relative;
+    margin-top: 0.65rem;
+    padding-left: 0.8rem;
+    color: var(--muted);
+    font-family: var(--font-sans);
+    font-size: 0.76rem;
+    line-height: 1.5;
+  }
+
+  .hcard-detail::before {
+    content: "";
+    position: absolute;
+    top: 0.38rem;
+    left: 0;
+    width: 5px;
+    height: 5px;
+    border-radius: 1px;
+    background: var(--amber-line);
+  }
+
+  /* Shared visual pieces */
+
+  .hflow {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .v-bn {
+    margin: 0;
+    color: var(--ink);
+    font-family: var(--font-bangla);
+    font-size: clamp(1rem, 0.94rem + 0.3vw, 1.12rem);
+    line-height: 1.75;
+  }
+
+  .v-kicker {
+    display: block;
+    color: var(--muted);
+    font-family: var(--font-sans);
+    font-size: 0.62rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    line-height: 1.4;
+    text-transform: uppercase;
+  }
+
+  .v-kicker--teal {
+    color: var(--teal);
+  }
+
+  .v-link {
+    display: inline-flex;
+    flex: none;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.2rem;
+    width: 4.6rem;
+    color: var(--teal);
+  }
+
+  .v-link svg {
+    width: 3.3rem;
+    height: 0.8rem;
+  }
+
+  .v-link--net {
+    color: #7a4a12;
+  }
+
+  .v-link-tag {
+    font-family: var(--font-sans);
+    font-size: 0.61rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    line-height: 1;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  .v-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.28rem;
+  }
+
+  .v-chip {
+    display: inline-flex;
+    padding: 0.12rem 0.46rem;
+    border: 1px solid var(--line-strong);
+    border-radius: 999px;
+    background: var(--card);
+    color: var(--ink-soft);
+    font-family: var(--font-sans);
+    font-size: 0.66rem;
+    font-weight: 600;
+    line-height: 1.45;
+    white-space: nowrap;
+  }
+
+  .v-chip--teal {
+    border-color: transparent;
+    background: var(--teal-soft);
+    color: var(--teal-dark);
+  }
+
+  .v-chip--amber {
+    border-color: var(--amber-line);
+    background: var(--amber-soft);
+    color: #6b430a;
+  }
+
+  .v-skip {
+    display: none;
+    width: 100%;
+    margin: 0;
+    color: var(--ink-soft);
+    font-family: var(--font-sans);
+    font-size: 0.82rem;
+    line-height: 1.55;
+  }
+
+  .hcard[data-state="skipped"] .hflow {
+    display: none;
+  }
+
+  .hcard[data-state="skipped"] .v-skip {
+    display: block;
+  }
+
+  /* Stage 1: prepare */
+
+  .v-stereo {
+    display: flex;
+    flex: 0 1 auto;
+    flex-direction: column;
+    gap: 0.3rem;
+    min-width: 0;
+  }
+
+  .v-chan {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+
+  .v-chan-label {
+    flex: none;
+    width: 0.8rem;
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 0.62rem;
+    font-weight: 600;
+    line-height: 1;
+  }
+
+  .v-wave {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: center;
+    gap: 2px;
+    height: 30px;
+    min-width: 0;
+  }
+
+  .v-wave span {
+    flex: 1 1 0;
+    min-width: 2px;
+    max-width: 5px;
+    height: var(--h);
+    border-radius: 2px;
+    background: #9fc2be;
+    transform-origin: center;
+  }
+
+  .v-wave--stereo {
+    flex: none;
+    width: clamp(86px, 9vw, 132px);
+  }
+
+  .v-mono {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: 0.35rem;
+    min-width: 0;
+  }
+
+  .v-wave--mono {
+    width: 100%;
+    max-width: 190px;
+    height: 36px;
+  }
+
+  .v-wave--mono span {
+    max-width: 6px;
+    background: var(--teal);
+  }
+
+  .hcard[data-state="active"] .v-stereo .v-wave span,
+  .hcard[data-state="active"] .v-mono .v-wave span {
+    animation: v-pulse 0.9s ease-in-out infinite alternate;
+    animation-delay: calc(var(--i) * -55ms);
+  }
+
+  @keyframes v-pulse {
+    from {
+      transform: scaleY(0.72);
+    }
+    to {
+      transform: scaleY(1);
+    }
+  }
+
+  /* Stage 2: transcribe */
+
+  .v-packet {
+    flex: none;
+    padding: 0.5rem 0.65rem;
+    background: var(--card);
+    border: 1px solid var(--line-strong);
+    border-radius: 8px;
+  }
+
+  .v-packet-name {
+    display: block;
+    margin-top: 0.12rem;
+    color: var(--ink);
+    font-family: var(--font-mono);
+    font-size: 0.76rem;
+    font-weight: 600;
+    line-height: 1.4;
+    white-space: nowrap;
+  }
+
+  .v-packet-meta {
+    display: block;
+    margin-top: 0.1rem;
+    color: var(--muted);
+    font-family: var(--font-sans);
+    font-size: 0.68rem;
+    line-height: 1.4;
+    white-space: nowrap;
+  }
+
+  .v-transcript {
+    flex: 1 1 180px;
+    min-width: 0;
+    padding: 0.5rem 0.65rem;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+  }
+
+  .v-transcript .v-bn {
+    margin-top: 0.15rem;
+  }
+
+  .hcard[data-state="active"] .v-packet {
+    animation: v-send 1.1s ease-in-out infinite alternate;
+  }
+
+  @keyframes v-send {
+    from {
+      transform: translateX(0);
+    }
+    to {
+      transform: translateX(4px);
+    }
+  }
+
+  /* Stage 3: load model */
+
+  .hflow--model {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.5rem;
+  }
+
+  .v-model-head {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    min-width: 0;
+  }
+
+  .v-doc {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 38px;
+    color: var(--teal);
+    background: var(--card);
+    border: 1px solid var(--line-strong);
+    border-radius: 6px;
+  }
+
+  .v-doc svg {
+    width: 18px;
+    height: 22px;
+  }
+
+  .v-model-text {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .v-model-text strong {
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 0.84rem;
+    font-weight: 700;
+    line-height: 1.35;
+  }
+
+  .v-model-text span {
+    color: var(--muted);
+    font-family: var(--font-sans);
+    font-size: 0.72rem;
+    line-height: 1.4;
+  }
+
+  .v-model-size {
+    flex: none;
+    color: var(--ink);
+    font-family: var(--font-mono);
+    font-size: 0.84rem;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .v-segs {
+    display: flex;
+    gap: 3px;
+    height: 10px;
+  }
+
+  .v-segs span {
+    flex: 1 1 0;
+    border-radius: 2px;
+    background: var(--teal);
+  }
+
+  .hcard[data-state="active"] .v-segs span {
+    animation: v-seg 0.9s ease-in-out infinite alternate;
+    animation-delay: calc(var(--i) * 45ms);
+  }
+
+  @keyframes v-seg {
+    from {
+      opacity: 0.35;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  /* Stage 4: align */
+
+  .hflow--align {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.55rem;
+  }
+
+  .v-wins {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.35rem;
+  }
+
+  .v-win {
+    display: block;
+    padding: 0.22rem 0.3rem;
+    color: var(--ink-soft);
+    font-family: var(--font-mono);
+    font-size: 0.64rem;
+    line-height: 1.4;
+    text-align: center;
+    white-space: nowrap;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 5px;
+  }
+
+  .v-win:first-child {
+    color: var(--teal-dark);
+    background: var(--teal-mist);
+    border-color: #bcd6d2;
+  }
+
+  .v-timing {
+    position: relative;
+    height: 26px;
+    border-bottom: 1px solid var(--line-strong);
+  }
+
+  .v-tblock {
+    position: absolute;
+    top: 2px;
+    min-width: 5px;
+    height: 20px;
+    background: var(--teal-soft);
+    border: 1px solid var(--teal);
+    border-radius: 3px;
+  }
+
+  .v-tblock.is-on {
+    background: var(--amber);
+    border-color: var(--amber-line);
+  }
+
+  .hcard[data-state="active"] .v-tblock {
+    animation: v-bob 0.8s ease-in-out infinite alternate;
+  }
+
+  @keyframes v-bob {
+    from {
+      transform: translateY(2px);
+    }
+    to {
+      transform: translateY(-1px);
+    }
+  }
+
+  .v-meta-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.2rem 0.9rem;
+    color: var(--ink);
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.4;
+  }
+
+  .v-meta-k {
+    color: var(--muted);
+    font-family: var(--font-sans);
+    font-size: 0.62rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  /* Stage 5: compare */
+
+  .hflow--cmp {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.45rem;
+  }
+
+  .v-cmp-row {
+    display: flex;
+    align-items: baseline;
+    gap: 0.6rem;
+    min-width: 0;
+  }
+
+  .v-cmp-label {
+    flex: none;
+    width: 3.1rem;
+    color: var(--muted);
+    font-family: var(--font-sans);
+    font-size: 0.62rem;
+    font-weight: 700;
+    letter-spacing: 0.09em;
+    line-height: 1.4;
+    text-transform: uppercase;
+  }
+
+  .v-cmp-row .v-bn {
+    min-width: 0;
+  }
+
+  .v-mark {
+    padding: 0 0.26em 0.04em;
+    color: var(--ink);
+    font-weight: 600;
+    background: var(--amber);
+    border-radius: 3px;
+  }
+
+  .v-mark--heard {
+    background: var(--amber-soft);
+    border: 1px dashed var(--amber-line);
+  }
+
+  .v-cmp-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem;
+    margin-left: 3.7rem;
+  }
+
+  .v-cmp-tags code {
+    padding: 0.1rem 0.42rem;
+    color: var(--ink-soft);
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    line-height: 1.5;
+    white-space: nowrap;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+  }
+
+  @media (min-width: 981px) and (max-height: 830px) {
+    .how-intro {
+      position: static;
+    }
+  }
+
+  @media (max-width: 980px) {
+    .how-grid {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 2.25rem;
+    }
+
+    .how-intro {
+      position: static;
+    }
+
+    .how-run-desc {
+      min-height: 0;
+    }
+
+    .how-main {
+      max-width: 44rem;
+    }
+  }
+
+  @media (max-width: 700px) {
+    .hflow--tx {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 0.5rem;
+    }
+
+    .v-link--net {
+      flex-direction: row;
+      justify-content: center;
+      gap: 0.45rem;
+      width: auto;
+    }
+
+    .v-link--net svg {
+      width: 2rem;
+      transform: rotate(90deg);
+    }
+  }
+
+  @media (max-width: 560px) {
+    .how-run {
+      padding: 0.9rem 0.9rem 0.95rem;
+    }
+
+    .hp-console {
+      padding: 1.05rem 1rem 1.05rem;
+      box-shadow: 6px 6px 0 var(--teal-deep);
+    }
+
+    .hcard {
+      padding: 1.05rem 1rem 1.1rem;
+    }
+
+    .hcard-visual {
+      padding: 0.75rem 0.8rem;
+    }
+
+    .hflow {
+      gap: 0.55rem;
+    }
+
+    .hflow--prep .v-link {
+      width: 2.2rem;
+    }
+
+    .hflow--prep .v-link svg {
+      width: 2rem;
+    }
+
+    .hflow--prep .v-link-tag {
+      display: none;
+    }
+
+    .v-wave--stereo {
+      width: 66px;
+    }
+
+    .v-cmp-tags {
+      margin-left: 0;
+    }
+
+    .v-win {
+      font-size: 0.6rem;
+    }
+  }
+</style>
+
+<script>
+  import { initHowItWorks } from "../scripts/how-it-works";
+  initHowItWorks();
+</script>

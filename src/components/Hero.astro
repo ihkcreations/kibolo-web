@@ -1,0 +1,264 @@
+---
+import { SITE } from "../config";
+import Demo from "./Demo.astro";
+import GitHubIcon from "./GitHubIcon.astro";
+---
+
+<section class="hero" id="top" aria-labelledby="hero-title">
+  <div class="container hero-grid">
+    <div class="hero-copy">
+      <p class="hero-kicker">
+        <span class="kicker-dot" aria-hidden="true"></span>
+        Word-level timestamps
+        <span class="kicker-slash" aria-hidden="true">/</span>
+        Windows desktop app
+        <span class="kicker-ver">v{SITE.version}</span>
+      </p>
+
+      <h1 id="hero-title" class="hero-title">
+        Know when<br />
+        <span class="hl">every word</span><br />
+        is spoken.
+      </h1>
+
+      <p class="hero-lead">
+        KiBolo aligns your narration to the script you read and returns exact
+        word timings as JSON, SRT or VTT. Built for Bangla, open to other
+        languages.
+      </p>
+
+      <div class="hero-actions">
+        <a class="btn btn--primary btn--lg" href={SITE.downloadUrl}>
+          <svg viewBox="0 0 16 16" aria-hidden="true">
+            <path
+              d="M8 1.5v8.2m0 0L4.6 6.3M8 9.7l3.4-3.4M2.2 13.2h11.6"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.7"
+              stroke-linecap="round"
+              stroke-linejoin="round"></path>
+          </svg>
+          Download for Windows
+        </a>
+        <a
+          class="btn btn--ghost btn--lg"
+          href={SITE.repoUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <GitHubIcon size={18} />
+          View source
+        </a>
+      </div>
+
+      <p class="hero-meta">
+        <span>v{SITE.version}</span>
+        <span aria-hidden="true">·</span>
+        <span>{SITE.size}</span>
+        <span aria-hidden="true">·</span>
+        <span>{SITE.requirement}</span>
+        <span aria-hidden="true">·</span>
+        <span>MIT license</span>
+      </p>
+
+      <p class="hero-note">
+        No account. With a script, alignment runs on your computer after a
+        one-time model download.
+      </p>
+    </div>
+
+    <div class="hero-demo">
+      <Demo />
+    </div>
+  </div>
+</section>
+
+<style>
+  .hero {
+    padding-block: clamp(2.75rem, 6vw, 5.25rem) clamp(3.25rem, 6vw, 5.25rem);
+  }
+
+  .hero-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 0.96fr) minmax(0, 1.04fr);
+    align-items: center;
+    gap: clamp(2.25rem, 4.8vw, 4.25rem);
+  }
+
+  .hero-kicker {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.45rem 0.55rem;
+    margin-bottom: 1.4rem;
+    color: var(--teal);
+    font-family: var(--font-sans);
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    line-height: 1.5;
+    text-transform: uppercase;
+  }
+
+  .kicker-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 2px;
+    background: var(--amber);
+    border: 1px solid var(--amber-line);
+  }
+
+  .kicker-slash {
+    color: var(--muted);
+  }
+
+  .kicker-ver {
+    padding: 0.14rem 0.42rem;
+    border: 1px solid var(--line-strong);
+    border-radius: 3px;
+    color: var(--ink-soft);
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+  }
+
+  .hero-title {
+    font-size: clamp(2.55rem, 1.55rem + 4.1vw, 4.3rem);
+    font-weight: 600;
+    line-height: 1.07;
+    letter-spacing: -0.032em;
+  }
+
+  .hl {
+    display: inline-block;
+    padding: 0.03em 0.14em 0.08em;
+    margin-inline: -0.03em;
+    background: var(--amber);
+    border-radius: 3px;
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+  }
+
+  .hero-lead {
+    margin-top: 1.55rem;
+    max-width: 32rem;
+    color: var(--ink-soft);
+    font-size: clamp(1.08rem, 1rem + 0.35vw, 1.22rem);
+    line-height: 1.64;
+  }
+
+  .hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-top: 2rem;
+  }
+
+  .hero-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.2rem 0.5rem;
+    margin-top: 1.35rem;
+    color: var(--ink-soft);
+    font-family: var(--font-sans);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    line-height: 1.5;
+  }
+
+  .hero-meta span[aria-hidden="true"] {
+    color: var(--muted);
+  }
+
+  .hero-note {
+    margin-top: 0.45rem;
+    max-width: 27rem;
+    color: var(--muted);
+    font-family: var(--font-sans);
+    font-size: 0.8125rem;
+    line-height: 1.55;
+  }
+
+  .js .hero-copy > * {
+    animation: hero-rise 0.7s var(--ease-out) both;
+  }
+
+  .js .hero-copy > :nth-child(1) {
+    animation-delay: 0.04s;
+  }
+
+  .js .hero-copy > :nth-child(2) {
+    animation-delay: 0.1s;
+  }
+
+  .js .hero-copy > :nth-child(3) {
+    animation-delay: 0.17s;
+  }
+
+  .js .hero-copy > :nth-child(4) {
+    animation-delay: 0.24s;
+  }
+
+  .js .hero-copy > :nth-child(5) {
+    animation-delay: 0.3s;
+  }
+
+  .js .hero-copy > :nth-child(6) {
+    animation-delay: 0.34s;
+  }
+
+  .js .hero-demo {
+    animation: hero-rise 0.8s var(--ease-out) 0.2s both;
+  }
+
+  @keyframes hero-rise {
+    from {
+      opacity: 0;
+      transform: translateY(18px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  @media (max-width: 980px) {
+    .hero-grid {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 2.75rem;
+    }
+
+    .hero-lead {
+      max-width: 38rem;
+    }
+
+    .hero-demo {
+      max-width: 640px;
+    }
+  }
+
+  @media (max-width: 560px) {
+    .hero {
+      padding-top: 2rem;
+    }
+
+    .hero-kicker {
+      font-size: 0.68rem;
+      margin-bottom: 1.1rem;
+    }
+
+    .hero-actions {
+      gap: 0.6rem;
+      margin-top: 1.75rem;
+    }
+
+    .hero-actions .btn {
+      flex: 1 1 auto;
+    }
+
+    .hero-demo {
+      margin-right: 6px;
+    }
+  }
+</style>

@@ -1,0 +1,234 @@
+---
+import { SITE } from "../config";
+
+const faqs = [
+  {
+    q: "Do I need a Google Gemini API key?",
+    a: "Only for audio-only mode or to flag words that differ from your script. Script-only mode needs no key and works offline after the one-time model download, but it cannot flag script mismatches. Paste a key in Settings, or set the GEMINI_API_KEY environment variable before starting the app.",
+  },
+  {
+    q: "Is my audio sent to Google?",
+    a: "Only when the Gemini transcription step runs. Audio preparation, word alignment and the script check run on your computer. When Gemini transcribes, the prepared 16 kHz FLAC audio is uploaded to Google's Gemini API with your own key. The script check then compares text locally and sends nothing to Google. On the free tier, Google may use submitted content to improve its products. The app sends no telemetry, and this website has no analytics.",
+  },
+  {
+    q: "How accurate are the timings?",
+    a: "Timings come from forced alignment against your text, not from speech recognition guesses. Every word gets a confidence score, and words with low confidence or that differ from the script are gathered in the Check these first list. Noisy audio, overlapping speech or a reading that departs far from the script can still produce weak alignments, so review is part of the workflow.",
+  },
+  {
+    q: "Does it handle numbers and Bangla punctuation?",
+    a: 'Yes. Bengali and ASCII digits are converted to spoken words for alignment only, so <span lang="bn">৬০০</span> aligns as <span lang="bn">ছয়শো</span> while exports keep <span lang="bn">৬০০</span>. The danda (<span lang="bn">।</span>) counts as a sentence ending when SRT and VTT cues are split.',
+  },
+  {
+    q: "Can I use KiBolo for paid work?",
+    a: 'The source code is MIT licensed. The MMS alignment model downloaded at runtime is CC-BY-NC 4.0 (non-commercial), and its publisher does not say how that license applies to files produced with it. Read <a href="' +
+      SITE.noticesUrl +
+      '" target="_blank" rel="noopener noreferrer">THIRD-PARTY-NOTICES.txt</a> before using KiBolo in commercial work.',
+  },
+  {
+    q: "Why Windows only?",
+    a: "Version 0.1.0 is packaged for Windows 10 and 11 (64-bit) with a per-user installer. Linux and macOS are not packaged yet. The source is on GitHub if you want to try building it on another platform.",
+  },
+  {
+    q: "How long can a recording be?",
+    a: "One file at a time, with the prepared audio under 14 MB, which is roughly 11 minutes at 16 kHz FLAC. Split longer recordings into parts.",
+  },
+];
+
+const faqSchema = {
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  mainEntity: faqs.map((item) => ({
+    "@type": "Question",
+    name: item.q,
+    acceptedAnswer: {
+      "@type": "Answer",
+      text: item.a.replace(/<[^>]+>/g, ""),
+    },
+  })),
+};
+---
+
+<section id="faq" class="section" aria-labelledby="faq-title">
+  <div class="container faq-grid">
+    <div class="faq-intro" data-reveal>
+      <p class="eyebrow"><span class="eyebrow-num">06</span> FAQ</p>
+      <h2 id="faq-title" class="section-title">Questions, answered plainly.</h2>
+      <p class="section-lead">
+        Keys, accuracy, licenses and limits, in one place.
+      </p>
+      <p class="faq-more">
+        Something still unclear?{" "}
+        <a
+          href={SITE.issuesUrl}
+          target="_blank"
+          rel="noopener noreferrer">Open an issue on GitHub</a
+        >.
+      </p>
+    </div>
+
+    <div class="faq-list" data-reveal style="--reveal-delay: 100ms">
+      {
+        faqs.map((item) => (
+          <details class="faq-item">
+            <summary>
+              <span>{item.q}</span>
+              <span class="faq-icon" aria-hidden="true" />
+            </summary>
+            <div class="faq-answer">
+              <p set:html={item.a} />
+            </div>
+          </details>
+        ))
+      }
+    </div>
+  </div>
+
+  <script type="application/ld+json" set:html={JSON.stringify(faqSchema)} />
+</section>
+
+<style>
+  .faq-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+    align-items: start;
+    gap: clamp(2.5rem, 6vw, 5.5rem);
+  }
+
+  .faq-intro {
+    position: sticky;
+    top: 104px;
+  }
+
+  .faq-more {
+    margin-top: 1.6rem;
+    color: var(--muted);
+    font-family: var(--font-sans);
+    font-size: 0.875rem;
+    line-height: 1.6;
+  }
+
+  .faq-more a {
+    font-weight: 600;
+  }
+
+  .faq-list {
+    border-bottom: 1px solid var(--line-strong);
+  }
+
+  .faq-item {
+    border-top: 1px solid var(--line-strong);
+  }
+
+  .faq-item summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.5rem;
+    padding: 1.2rem 0;
+    color: var(--ink);
+    font-family: var(--font-serif);
+    font-size: clamp(1.08rem, 1rem + 0.3vw, 1.22rem);
+    font-weight: 600;
+    line-height: 1.4;
+    letter-spacing: -0.012em;
+    list-style: none;
+    cursor: pointer;
+    transition: color 0.2s var(--ease-out);
+  }
+
+  .faq-item summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .faq-item summary:hover {
+    color: var(--teal);
+  }
+
+  .faq-icon {
+    position: relative;
+    flex: none;
+    width: 18px;
+    height: 18px;
+    color: var(--teal);
+  }
+
+  .faq-icon::before,
+  .faq-icon::after {
+    content: "";
+    position: absolute;
+    top: 8px;
+    left: 2px;
+    right: 2px;
+    height: 2px;
+    border-radius: 1px;
+    background: currentColor;
+    transition: transform 0.25s var(--ease-out);
+  }
+
+  .faq-icon::after {
+    transform: rotate(90deg);
+  }
+
+  .faq-item[open] .faq-icon::after {
+    transform: rotate(0deg);
+  }
+
+  .faq-answer {
+    max-width: 40rem;
+    padding: 0 2.5rem 1.35rem 0;
+    color: var(--ink-soft);
+    font-size: 0.98rem;
+    line-height: 1.7;
+  }
+
+  .faq-answer :global([lang="bn"]) {
+    color: var(--ink);
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .faq-answer :global(a) {
+    color: var(--teal);
+    font-weight: 600;
+  }
+
+  @supports (interpolate-size: allow-keywords) {
+    .faq-list {
+      interpolate-size: allow-keywords;
+    }
+
+    .faq-item::details-content {
+      block-size: 0;
+      overflow: hidden;
+      transition:
+        block-size 0.3s var(--ease-out),
+        content-visibility 0.3s allow-discrete;
+    }
+
+    .faq-item[open]::details-content {
+      block-size: auto;
+    }
+  }
+
+  @media (max-width: 940px) {
+    .faq-grid {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 2.25rem;
+    }
+
+    .faq-intro {
+      position: static;
+    }
+  }
+
+  @media (max-width: 560px) {
+    .faq-answer {
+      padding-right: 0.5rem;
+    }
+
+    .faq-item summary {
+      gap: 1rem;
+      padding: 1.05rem 0;
+    }
+  }
+</style>

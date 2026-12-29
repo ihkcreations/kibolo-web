@@ -1,0 +1,62 @@
+---
+import Base from "../layouts/Base.astro";
+import Header from "../components/Header.astro";
+import Hero from "../components/Hero.astro";
+import Facts from "../components/Facts.astro";
+import Features from "../components/Features.astro";
+import HowItWorks from "../components/HowItWorks.astro";
+import BanglaFirst from "../components/BanglaFirst.astro";
+import OpenSource from "../components/OpenSource.astro";
+import Disclosure from "../components/Disclosure.astro";
+import Faq from "../components/Faq.astro";
+import FinalCta from "../components/FinalCta.astro";
+import Footer from "../components/Footer.astro";
+import { SITE } from "../config";
+
+const softwareSchema = {
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  name: "KiBolo",
+  operatingSystem: "Windows 10, Windows 11",
+  applicationCategory: "MultimediaApplication",
+  softwareVersion: SITE.version,
+  fileSize: "105 MB",
+  license: SITE.licenseUrl,
+  downloadUrl: SITE.downloadUrl,
+  codeRepository: SITE.repoUrl,
+  description:
+    "Windows desktop app that turns spoken audio and an optional script into word-level timestamps, JSON, SRT and VTT. Built for Bangla.",
+  offers: {
+    "@type": "Offer",
+    price: "0",
+    priceCurrency: "USD",
+  },
+  author: {
+    "@type": "Organization",
+    name: "KiBolo contributors",
+    url: SITE.gitHubProfileUrl,
+  },
+};
+---
+
+<Base>
+  <Header />
+  <main id="main" tabindex="-1">
+    <Hero />
+    <Facts />
+    <Features />
+    <HowItWorks />
+    <BanglaFirst />
+    <OpenSource />
+    <Disclosure />
+    <Faq />
+    <FinalCta />
+  </main>
+  <Footer />
+
+  <script type="application/ld+json" set:html={JSON.stringify(softwareSchema)} />
+  <script>
+    import { initReveal } from "../scripts/reveal";
+    initReveal();
+  </script>
+</Base>

@@ -1,0 +1,315 @@
+---
+const languages = [
+  "Bangla + English",
+  "Bangla",
+  "English",
+  "Hindi",
+  "Urdu",
+  "Arabic",
+  "Spanish",
+  "French",
+  "German",
+  "Chinese",
+  "Japanese",
+  "Korean",
+  "Detect automatically",
+  "Custom",
+];
+
+const examples = [
+  { digits: "৬০০", spoken: "ছয়শো" },
+  { digits: "২০২৬", spoken: "দুই হাজার ছাব্বিশ" },
+  { digits: "২৯", spoken: "ঊনত্রিশ" },
+];
+---
+
+<section
+  id="bangla"
+  class="section section--tint"
+  aria-labelledby="bangla-title"
+>
+  <div class="container bangla-grid">
+    <div class="bangla-copy" data-reveal>
+      <p class="eyebrow"><span class="eyebrow-num">03</span> Made for Bangla</p>
+      <h2 id="bangla-title" class="section-title">
+        Bangla first, not Bangla as an afterthought.
+      </h2>
+      <p class="section-lead">
+        Bengali script, digits and punctuation are handled the way they are
+        written and spoken.
+      </p>
+
+      <div class="bangla-points">
+        <p>
+          Numbers written as digits are matched by their spoken Bengali form
+          for alignment only. Your subtitles and JSON keep the original digits.
+        </p>
+        <p>
+          The danda (<span lang="bn">।</span>) counts as a sentence ending when
+          subtitle cues are split, alongside the full stop, question mark,
+          exclamation mark, a pause longer than 1.2 seconds, or 14 words.
+        </p>
+        <p>
+          Bangla + English is the default. Nine more languages, automatic
+          detection and a custom language option are one click away in
+          Settings.
+        </p>
+      </div>
+
+      <div class="presets">
+        <p class="presets-label">Language presets</p>
+        <ul class="preset-list" role="list">
+          {
+            languages.map((lang, i) => (
+              <li class:list={["preset", { "preset--default": i === 0 }]}>
+                {lang}
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+    </div>
+
+    <aside
+      class="bangla-card"
+      aria-label="How digits are handled during alignment"
+      data-reveal
+      style="--reveal-delay: 120ms"
+    >
+      <div class="bangla-card-head">
+        <span class="card-label">Digits in, digits out</span>
+        <span class="card-badge" lang="bn">বাংলা সংখ্যা</span>
+      </div>
+
+      <table class="num-table">
+        <caption class="visually-hidden">
+          Examples of Bengali digits, the spoken words used for alignment, and
+          the digits kept in the export
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">You write</th>
+            <th scope="col">Aligner matches</th>
+            <th scope="col">You export</th>
+          </tr>
+        </thead>
+        <tbody>
+          {
+            examples.map((example) => (
+              <tr>
+                <td lang="bn">{example.digits}</td>
+                <td class="spoken" lang="bn">
+                  {example.spoken}
+                </td>
+                <td lang="bn">
+                  <span class="keep">{example.digits}</span>
+                </td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+
+      <p class="bangla-card-note">
+        Conversion happens only while aligning. Exported words and subtitles
+        are unchanged.
+      </p>
+    </aside>
+  </div>
+</section>
+
+<style>
+  .bangla-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 0.92fr);
+    align-items: start;
+    gap: clamp(2.5rem, 6vw, 5rem);
+  }
+
+  .bangla-points {
+    margin-top: 1.35rem;
+    max-width: 35rem;
+  }
+
+  .bangla-points p {
+    color: var(--ink-soft);
+    font-size: 1.02rem;
+    line-height: 1.68;
+  }
+
+  .bangla-points p + p {
+    margin-top: 1rem;
+  }
+
+  .bangla-points [lang="bn"] {
+    color: var(--ink);
+    font-weight: 600;
+  }
+
+  .presets {
+    margin-top: 2rem;
+  }
+
+  .presets-label {
+    margin-bottom: 0.65rem;
+    color: var(--teal);
+    font-family: var(--font-sans);
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.13em;
+    line-height: 1.3;
+    text-transform: uppercase;
+  }
+
+  .preset-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .preset {
+    padding: 0.28rem 0.68rem;
+    border: 1px solid var(--line-strong);
+    border-radius: 999px;
+    background: var(--card);
+    color: var(--ink-soft);
+    font-family: var(--font-sans);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    line-height: 1.45;
+    white-space: nowrap;
+  }
+
+  .preset--default {
+    border-color: var(--teal);
+    background: var(--teal);
+    color: #fff;
+    font-weight: 600;
+  }
+
+  .bangla-card {
+    padding: clamp(1.35rem, 3vw, 2rem);
+    background: var(--card);
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-lg);
+    box-shadow: 10px 10px 0 #e6dfd3;
+  }
+
+  .bangla-card-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.6rem;
+    margin-bottom: 1.2rem;
+  }
+
+  .card-label {
+    color: var(--teal);
+    font-family: var(--font-sans);
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.13em;
+    line-height: 1.3;
+    text-transform: uppercase;
+  }
+
+  .card-badge {
+    padding: 0.16rem 0.6rem;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--paper-2);
+    color: var(--ink-soft);
+    font-family: var(--font-bangla);
+    font-size: 0.8rem;
+    line-height: 1.7;
+  }
+
+  .num-table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+  }
+
+  .num-table th {
+    padding: 0 0.6rem 0.65rem 0;
+    border-bottom: 1px solid var(--line-strong);
+    color: var(--muted);
+    font-family: var(--font-sans);
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.11em;
+    line-height: 1.35;
+    text-transform: uppercase;
+  }
+
+  .num-table th:last-child,
+  .num-table td:last-child {
+    padding-right: 0;
+  }
+
+  .num-table td {
+    padding: 0.85rem 0.6rem 0.85rem 0;
+    border-bottom: 1px solid var(--line);
+    color: var(--ink);
+    font-family: var(--font-bangla);
+    font-size: clamp(1.12rem, 0.95rem + 0.55vw, 1.38rem);
+    font-weight: 600;
+    line-height: 1.6;
+    vertical-align: middle;
+  }
+
+  .num-table tr:last-child td {
+    border-bottom: 0;
+    padding-bottom: 0.25rem;
+  }
+
+  .num-table .spoken {
+    color: var(--teal);
+    font-weight: 400;
+  }
+
+  .keep {
+    display: inline-block;
+    padding: 0.02em 0.28em 0.08em;
+    background: var(--amber);
+    border-radius: 3px;
+    color: var(--ink);
+    line-height: 1.45;
+  }
+
+  .bangla-card-note {
+    margin-top: 0.9rem;
+    padding-top: 0.9rem;
+    border-top: 1px solid var(--line);
+    color: var(--muted);
+    font-family: var(--font-sans);
+    font-size: 0.8125rem;
+    line-height: 1.55;
+  }
+
+  @media (max-width: 940px) {
+    .bangla-grid {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 2.5rem;
+    }
+
+    .bangla-card {
+      max-width: 40rem;
+    }
+  }
+
+  @media (max-width: 560px) {
+    .bangla-card {
+      box-shadow: 6px 6px 0 #e6dfd3;
+    }
+
+    .num-table th,
+    .num-table td {
+      padding-right: 0.4rem;
+    }
+  }
+</style>

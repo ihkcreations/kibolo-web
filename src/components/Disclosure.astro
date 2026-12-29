@@ -1,0 +1,258 @@
+---
+import { SITE } from "../config";
+
+const limits = [
+  {
+    title: "Windows x64 only.",
+    body: "The app and installer are built for Windows 10 and 11. Other platforms are not packaged yet.",
+  },
+  {
+    title: "One file at a time, about 11 minutes each.",
+    body: "Prepared audio must stay under 14 MB to fit in a single Gemini request. Split longer recordings into parts.",
+  },
+  {
+    title: "The first alignment needs internet.",
+    body: "KiBolo downloads Meta's MMS model (about 1.2 GB) once, with resume support. Later jobs reuse it.",
+  },
+  {
+    title: "Audio-only mode needs Gemini.",
+    body: "That mode needs an API key and an internet connection. Script-only mode works offline after the model download, but it cannot flag script mismatches.",
+  },
+  {
+    title: "API keys are stored in plain text.",
+    body: "Saved keys sit in config.json inside KiBolo's data folder. They are masked in the interface, but anyone with access to that folder can read them.",
+  },
+  {
+    title: "Early release, no automatic updates.",
+    body: "Version 0.1.0 is the first public build. Check GitHub Releases for newer installers.",
+  },
+];
+
+const privacy = [
+  {
+    label: "This website",
+    body: "No accounts, no cookies, no analytics, no trackers. The site is hosted on Cloudflare, which processes standard request data such as IP addresses to serve and protect it.",
+  },
+  {
+    label: "Downloads",
+    body: "Installers are hosted on GitHub Releases and covered by GitHub's privacy statement.",
+  },
+  {
+    label: "In the app",
+    body: "Preparation and alignment run locally. When Gemini is used, the prepared audio goes from your computer to Google's Gemini API with your own key, under Google's terms. On the free tier, Google may use submitted content to improve its products.",
+  },
+  {
+    label: "Kept on your computer",
+    body: "Project audio, transcripts, timings, the downloaded model, settings, saved keys and usage counts stay in KiBolo's data folder. The developer receives none of it. There is no telemetry.",
+  },
+];
+---
+
+<section id="limits" class="section section--tint" aria-labelledby="limits-title">
+  <div class="container">
+    <header class="section-head" data-reveal>
+      <p class="eyebrow">
+        <span class="eyebrow-num">05</span> Disclosure and current limits
+      </p>
+      <h2 id="limits-title" class="section-title">
+        What to know before you install.
+      </h2>
+      <p class="section-lead">
+        KiBolo 0.1.0 is early software. Here are the limits and the data
+        details, up front.
+      </p>
+    </header>
+
+    <div class="limits-grid">
+      <div class="limits-col" data-reveal>
+        <p class="col-label">Current limits</p>
+        <ul class="limits-list" role="list">
+          {
+            limits.map((limit) => (
+              <li class="limit">
+                <span class="limit-mark" aria-hidden="true" />
+                <div>
+                  <h3>{limit.title}</h3>
+                  <p>{limit.body}</p>
+                </div>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+
+      <aside
+        class="privacy-card"
+        aria-labelledby="privacy-title"
+        data-reveal
+        style="--reveal-delay: 120ms"
+      >
+        <p class="col-label">Privacy</p>
+        <h3 id="privacy-title" class="privacy-title">
+          What leaves your computer, and what does not.
+        </h3>
+
+        <dl class="privacy-list">
+          {
+            privacy.map((item) => (
+              <div class="privacy-row">
+                <dt>{item.label}</dt>
+                <dd>{item.body}</dd>
+              </div>
+            ))
+          }
+        </dl>
+
+        <div class="privacy-foot">
+          <a
+            class="link-arrow"
+            href={SITE.privacyUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Privacy section in the README
+            <svg viewBox="0 0 16 16" aria-hidden="true">
+              <path
+                d="M5 11l6-6M6.5 5H11v4.5"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.7"
+                stroke-linecap="round"
+                stroke-linejoin="round"></path>
+            </svg>
+          </a>
+        </div>
+      </aside>
+    </div>
+  </div>
+</section>
+
+<style>
+  .limits-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.02fr);
+    align-items: start;
+    gap: clamp(2.5rem, 6vw, 5rem);
+  }
+
+  .col-label {
+    margin-bottom: 0.35rem;
+    color: var(--teal);
+    font-family: var(--font-sans);
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.13em;
+    line-height: 1.3;
+    text-transform: uppercase;
+  }
+
+  .limits-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .limit {
+    display: grid;
+    grid-template-columns: 1.1rem minmax(0, 1fr);
+    gap: 0.65rem;
+    padding: 1.05rem 0 1.1rem;
+    border-top: 1px solid var(--line-strong);
+  }
+
+  .limit-mark {
+    width: 8px;
+    height: 8px;
+    margin-top: 0.47rem;
+    background: var(--amber);
+    border: 1px solid var(--amber-line);
+    border-radius: 2px;
+  }
+
+  .limit h3 {
+    margin-bottom: 0.25rem;
+    font-size: 1.06rem;
+    line-height: 1.4;
+    letter-spacing: -0.01em;
+  }
+
+  .limit p {
+    color: var(--ink-soft);
+    font-size: 0.97rem;
+    line-height: 1.64;
+  }
+
+  .privacy-card {
+    padding: clamp(1.35rem, 3vw, 2rem);
+    background: var(--card);
+    border: 1px solid var(--line-strong);
+    border-top: 4px solid var(--teal);
+    border-radius: var(--radius-lg);
+    box-shadow: 10px 10px 0 #e6dfd3;
+  }
+
+  .privacy-card .col-label {
+    margin-bottom: 0.55rem;
+  }
+
+  .privacy-title {
+    margin-bottom: 1.1rem;
+    font-size: clamp(1.35rem, 1.15rem + 0.6vw, 1.65rem);
+    line-height: 1.25;
+    letter-spacing: -0.018em;
+  }
+
+  .privacy-list {
+    margin: 0;
+  }
+
+  .privacy-row {
+    padding: 0.85rem 0 0.9rem;
+    border-top: 1px solid var(--line);
+  }
+
+  .privacy-row dt {
+    margin-bottom: 0.22rem;
+    color: var(--teal);
+    font-family: var(--font-sans);
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.11em;
+    line-height: 1.4;
+    text-transform: uppercase;
+  }
+
+  .privacy-row dd {
+    margin: 0;
+    color: var(--ink-soft);
+    font-size: 0.96rem;
+    line-height: 1.64;
+  }
+
+  .privacy-foot {
+    margin-top: 0.35rem;
+    padding-top: 0.95rem;
+    border-top: 1px solid var(--line);
+  }
+
+  .privacy-foot .link-arrow {
+    font-size: 0.84rem;
+  }
+
+  @media (max-width: 940px) {
+    .limits-grid {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 2.75rem;
+    }
+
+    .privacy-card {
+      max-width: 42rem;
+    }
+  }
+
+  @media (max-width: 560px) {
+    .privacy-card {
+      box-shadow: 6px 6px 0 #e6dfd3;
+    }
+  }
+</style>

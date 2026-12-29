@@ -1,0 +1,202 @@
+---
+import { NAV_LINKS, SITE } from "../config";
+---
+
+<footer class="site-footer">
+  <div class="container">
+    <div class="footer-main">
+      <div class="footer-brand">
+        <a class="footer-logo" href="#top" aria-label="KiBolo, back to top">
+          <img src="/app-icon.png" width="40" height="40" alt="" />
+          <span>KiBolo</span>
+        </a>
+        <p class="footer-tagline">
+          Word-level timestamps for spoken audio, made for Bangla.
+        </p>
+      </div>
+
+      <nav class="footer-cols" aria-label="Footer">
+        <div>
+          <p class="footer-head">App</p>
+          <ul role="list">
+            <li><a href={SITE.downloadUrl}>Download</a></li>
+            <li>
+              <a href={SITE.releasesUrl} target="_blank" rel="noopener noreferrer"
+                >All releases</a
+              >
+            </li>
+            <li>
+              <a href={SITE.buildUrl} target="_blank" rel="noopener noreferrer"
+                >Build from source</a
+              >
+            </li>
+            <li>
+              <a href={SITE.readmeUrl} target="_blank" rel="noopener noreferrer"
+                >README</a
+              >
+            </li>
+          </ul>
+        </div>
+
+        <div>
+          <p class="footer-head">Project</p>
+          <ul role="list">
+            <li>
+              <a href={SITE.repoUrl} target="_blank" rel="noopener noreferrer"
+                >GitHub</a
+              >
+            </li>
+            <li>
+              <a href={SITE.issuesUrl} target="_blank" rel="noopener noreferrer"
+                >Issues</a
+              >
+            </li>
+            <li>
+              <a href={SITE.licenseUrl} target="_blank" rel="noopener noreferrer"
+                >MIT license</a
+              >
+            </li>
+            <li>
+              <a href={SITE.noticesUrl} target="_blank" rel="noopener noreferrer"
+                >Third-party notices</a
+              >
+            </li>
+          </ul>
+        </div>
+
+        <div>
+          <p class="footer-head">On this page</p>
+          <ul role="list">
+            {
+              NAV_LINKS.map((link) => (
+                <li>
+                  <a href={link.href}>{link.label}</a>
+                </li>
+              ))
+            }
+          </ul>
+        </div>
+      </nav>
+    </div>
+
+    <div class="footer-bottom">
+      <p>© 2026 KiBolo contributors. Source released under the MIT License.</p>
+      <p>
+        Not affiliated with Google or Meta. Gemini is a Google service; MMS is
+        a Meta model.
+      </p>
+    </div>
+  </div>
+</footer>
+
+<style>
+  .site-footer {
+    background: var(--paper);
+    border-top: 1px solid var(--line);
+  }
+
+  .footer-main {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.45fr);
+    gap: clamp(2rem, 6vw, 5rem);
+    padding-block: clamp(2.5rem, 5vw, 3.75rem);
+  }
+
+  .footer-logo {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.65rem;
+    color: var(--ink);
+    font-family: var(--font-serif);
+    font-size: 1.45rem;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+    line-height: 1;
+    text-decoration: none;
+  }
+
+  .footer-logo img {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+  }
+
+  .footer-logo:hover {
+    color: var(--teal);
+  }
+
+  .footer-tagline {
+    margin-top: 0.9rem;
+    max-width: 19rem;
+    color: var(--ink-soft);
+    font-size: 0.98rem;
+    line-height: 1.6;
+  }
+
+  .footer-cols {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: clamp(1.25rem, 3vw, 2.5rem);
+  }
+
+  .footer-head {
+    margin-bottom: 0.7rem;
+    color: var(--teal);
+    font-family: var(--font-sans);
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.13em;
+    line-height: 1.3;
+    text-transform: uppercase;
+  }
+
+  .footer-cols ul {
+    display: flex;
+    flex-direction: column;
+    gap: 0.42rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .footer-cols a {
+    color: var(--ink-soft);
+    font-family: var(--font-sans);
+    font-size: 0.875rem;
+    line-height: 1.45;
+    text-decoration: none;
+    transition: color 0.2s var(--ease-out);
+  }
+
+  .footer-cols a:hover {
+    color: var(--teal);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+
+  .footer-bottom {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.4rem 2rem;
+    padding-block: 1.15rem 1.6rem;
+    border-top: 1px solid var(--line);
+    color: var(--muted);
+    font-family: var(--font-sans);
+    font-size: 0.78rem;
+    line-height: 1.55;
+  }
+
+  @media (max-width: 860px) {
+    .footer-main {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  @media (max-width: 560px) {
+    .footer-cols {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      row-gap: 1.75rem;
+    }
+  }
+</style>

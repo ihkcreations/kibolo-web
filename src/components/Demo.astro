@@ -1,0 +1,755 @@
+---
+import {
+  DEMO,
+  DEMO_AUTO_SEEK_WORD,
+  formatTimestamp,
+  type DemoCue,
+} from "../data/demo";
+
+const BAR_COUNT = 56;
+
+function hash(n: number) {
+  const x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+  return x - Math.floor(x);
+}
+
+// Deterministic bar heights: taller inside words, low in the pauses between them.
+const barHeights = Array.from({ length: BAR_COUNT }, (_, i) => {
+  const t = ((i + 0.5) / BAR_COUNT) * DEMO.duration;
+  const word = DEMO.words.find((w) => t >= w.start && t <= w.end);
+  if (!word) return Math.round(10 + hash(i + 3) * 9);
+  const pos = (t - word.start) / (word.end - word.start);
+  const envelope = 0.58 + 0.42 * Math.sin(Math.PI * Math.min(1, Math.max(0, pos)));
+  const jitter = 0.72 + hash(i * 1.7 + 9) * 0.28;
+  return Math.round(Math.min(1, envelope * jitter) * 86 + 14);
+});
+
+const esc = (s: string) =>
+  s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const tok = (cls: string, value: string) =>
+  `<span class="tok-${cls}">${esc(value)}</span>`;
+const key = (k: string) => `${tok("key", `"${k}"`)}${tok("punct", ": ")}`;
+const str = (v: string) => tok("str", `"${v}"`);
+const num = (v: number | string) => tok("num", String(v));
+const punct = (v: string) => tok("punct", v);
+
+// JSON preview with compact word objects, one per line so the active word can be
+// highlighted and scrolled into view.
+const jsonLines: { html: string; word?: number }[] = [
+  { html: punct("{") },
+  { html: `  ${key("name")}${str(DEMO.name)}${punct(",")}` },
+  { html: `  ${key("duration")}${num(DEMO.duration)}${punct(",")}` },
+  { html: `  ${key("words")}${punct("[")}` },
+];
+
+DEMO.words.forEach((w, i) => {
+  const comma = i === DEMO.words.length - 1 ? "" : ",";
+  const inner = [
+    key("word") + str(w.word),
+    key("start") + num(w.start),
+    key("end") + num(w.end),
+    key("confidence") + num(w.confidence),
+  ].join(`${punct(",")} `);
+  jsonLines.push({
+    html: `  ${punct("{")}${inner}${punct("}")}${punct(comma)}`,
+    word: i,
+  });
+});
+
+jsonLines.push({ html: `  ${punct("]")}` });
+jsonLines.push({ html: punct("}") });
+
+type CueLine = DemoCue & { time: string };
+
+const srtCues: CueLine[] = DEMO.cues.map((cue) => ({
+  ...cue,
+  time: `${formatTimestamp(cue.start, ",")} --&gt; ${formatTimestamp(cue.end, ",")}`,
+}));
+
+const vttCues: CueLine[] = DEMO.cues.map((cue) => ({
+  ...cue,
+  time: `${formatTimestamp(cue.start, ".")} --&gt; ${formatTimestamp(cue.end, ".")}`,
+}));
+
+const seconds = Math.floor(DEMO.duration);
+const tenths = Math.round((DEMO.duration - seconds) * 10);
+const durationLabel = `0:${String(seconds).padStart(2, "0")}.${tenths}`;
+---
+
+<figure
+  class="demo"
+  data-demo
+  data-duration={DEMO.duration}
+  data-auto-word={DEMO_AUTO_SEEK_WORD}
+>
+  <div class="demo-top">
+    <div class="demo-label">
+      <span class="demo-dot" aria-hidden="true"></span>
+      <span>Sample preview</span>
+      <span class="demo-note">no audio</span>
+    </div>
+    <div class="demo-tabs" role="tablist" aria-label="Export preview">
+      <button
+        type="button"
+        role="tab"
+        id="demo-tab-json"
+        aria-controls="demo-panel-json"
+        aria-selected="true"
+        tabindex="0"
+        data-tab="json">JSON</button
+      >
+      <button
+        type="button"
+        role="tab"
+        id="demo-tab-srt"
+        aria-controls="demo-panel-srt"
+        aria-selected="false"
+        tabindex="-1"
+        data-tab="srt">SRT</button
+      >
+      <button
+        type="button"
+        role="tab"
+        id="demo-tab-vtt"
+        aria-controls="demo-panel-vtt"
+        aria-selected="false"
+        tabindex="-1"
+        data-tab="vtt">VTT</button
+      >
+    </div>
+  </div>
+
+  <div class="demo-controls">
+    <button
+      type="button"
+      class="demo-play"
+      data-play
+      data-state="idle"
+    >
+      <svg class="icon-play" viewBox="0 0 16 16" aria-hidden="true">
+        <path d="M4.6 2.6v10.8L13.4 8 4.6 2.6Z"></path>
+      </svg>
+      <svg class="icon-pause" viewBox="0 0 16 16" aria-hidden="true">
+        <path d="M3.8 2.8h3.1v10.4H3.8zM9.1 2.8h3.1v10.4H9.1z"></path>
+      </svg>
+      <span class="demo-play-label" data-play-label>Play sample</span>
+    </button>
+
+    <div class="demo-wave" aria-hidden="true">
+      <div class="wave-bars wave-bars--base">
+        {barHeights.map((h) => <span style={`--h:${h}%`} />)}
+      </div>
+      <div class="wave-bars wave-bars--played">
+        {barHeights.map((h) => <span style={`--h:${h}%`} />)}
+      </div>
+      <span class="wave-head"></span>
+    </div>
+
+    <div class="demo-time" aria-hidden="true">
+      <span data-current>0:00.0</span>
+      <span class="demo-time-sep">/</span>
+      <span>{durationLabel}</span>
+    </div>
+  </div>
+
+  <div class="demo-seek">
+    <input
+      type="range"
+      data-seek
+      min="0"
+      max={DEMO.duration}
+      step="0.05"
+      value="0"
+      aria-label="Seek within the sample preview"
+    />
+  </div>
+
+  <div class="demo-transcript-wrap">
+    <p class="demo-transcript" lang="bn" data-transcript>
+      {
+        DEMO.words.map((w, i) => (
+          <>
+            <button
+              type="button"
+              class="demo-word"
+              data-word={i}
+              data-start={w.start}
+              data-end={w.end}
+              title={`Jump to ${w.start.toFixed(2)} s`}
+            >
+              {w.word}
+            </button>
+            {i < DEMO.words.length - 1 ? " " : ""}
+          </>
+        ))
+      }
+    </p>
+  </div>
+
+  <div class="demo-code">
+    <div
+      class="code-view"
+      role="tabpanel"
+      id="demo-panel-json"
+      aria-labelledby="demo-tab-json"
+      data-view="json"
+    >
+      <pre class="code-block" aria-label="JSON export preview"><code>{
+        jsonLines.map((line) => (
+          <span class="code-line" data-word={line.word} set:html={line.html} />
+        ))
+      }</code></pre>
+    </div>
+
+    <div
+      class="code-view"
+      role="tabpanel"
+      id="demo-panel-srt"
+      aria-labelledby="demo-tab-srt"
+      data-view="srt"
+      hidden
+    >
+      <pre class="code-block" aria-label="SRT export preview"><code>{
+        srtCues.map((cue, i) => (
+          <span class="cue" data-cue={i} data-first={cue.firstWord} data-last={cue.lastWord}>
+            <span class="code-line"><span class="tok-num">{i + 1}</span></span>
+            <span class="code-line"><span class="tok-key" set:html={cue.time} /></span>
+            <span class="code-line cue-text" lang="bn">{cue.text}</span>
+          </span>
+        ))
+      }</code></pre>
+    </div>
+
+    <div
+      class="code-view"
+      role="tabpanel"
+      id="demo-panel-vtt"
+      aria-labelledby="demo-tab-vtt"
+      data-view="vtt"
+      hidden
+    >
+      <pre class="code-block" aria-label="VTT export preview"><code><span class="code-line"><span class="tok-key">WEBVTT</span></span>{
+        vttCues.map((cue, i) => (
+          <span class="cue" data-cue={i} data-first={cue.firstWord} data-last={cue.lastWord}>
+            <span class="code-line"><span class="tok-num">{i + 1}</span></span>
+            <span class="code-line"><span class="tok-key" set:html={cue.time} /></span>
+            <span class="code-line cue-text" lang="bn">{cue.text}</span>
+          </span>
+        ))
+      }</code></pre>
+    </div>
+  </div>
+
+  <figcaption class="demo-caption">
+    Sample timings from a short Bangla recording. The preview steps through them
+    without playing audio.
+  </figcaption>
+
+  <div
+    class="demo-pointer-layer"
+    data-demo-pointer
+    data-mode="mouse"
+    aria-hidden="true"
+  >
+    <span class="demo-pointer-ping" data-pointer-ping></span>
+    <span class="demo-pointer" data-pointer>
+      <span class="demo-pointer-shape">
+        <svg class="pointer-arrow" viewBox="0 0 18 23" width="18" height="23">
+          <path
+            d="M2 1.8v15.4l4.1-3.9 2.8 6.2 2.6-1.2-2.8-6.1h5.7L2 1.8Z"
+            fill="#2a2622"
+            stroke="#fffdf9"
+            stroke-width="1.6"
+            stroke-linejoin="round"></path>
+        </svg>
+        <span class="pointer-dot"></span>
+      </span>
+    </span>
+  </div>
+</figure>
+
+<style>
+  .demo {
+    position: relative;
+    margin: 0;
+    background: var(--card);
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-lg);
+    box-shadow: 12px 12px 0 var(--teal-soft);
+    overflow: hidden;
+  }
+
+  .demo-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.65rem 0.85rem 0.65rem 1.1rem;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .demo-label {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--ink-soft);
+    font-family: var(--font-sans);
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.11em;
+    line-height: 1.2;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  .demo-dot {
+    width: 8px;
+    height: 8px;
+    background: var(--amber);
+    border: 1px solid var(--amber-line);
+    border-radius: 2px;
+  }
+
+  .demo-note {
+    color: var(--muted);
+    font-weight: 600;
+    letter-spacing: 0.06em;
+  }
+
+  .demo-tabs {
+    display: flex;
+    gap: 0.15rem;
+  }
+
+  .demo-tabs [role="tab"] {
+    padding: 0.35rem 0.6rem;
+    border: 1px solid transparent;
+    border-radius: 4px;
+    background: transparent;
+    color: var(--muted);
+    font-family: var(--font-sans);
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    line-height: 1.2;
+    text-transform: uppercase;
+    transition:
+      background-color 0.18s var(--ease-out),
+      color 0.18s var(--ease-out),
+      border-color 0.18s var(--ease-out);
+  }
+
+  .demo-tabs [role="tab"]:hover {
+    color: var(--ink);
+  }
+
+  .demo-tabs [role="tab"][aria-selected="true"] {
+    background: var(--amber);
+    border-color: var(--amber-line);
+    color: var(--ink);
+  }
+
+  .demo-controls {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    padding: 1rem 1.1rem 0.35rem;
+  }
+
+  .demo-play {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    min-width: 8.6rem;
+    min-height: 42px;
+    padding: 0.45rem 0.85rem;
+    border: 1px solid var(--teal);
+    border-radius: 6px;
+    background: var(--teal);
+    color: #fff;
+    font-family: var(--font-sans);
+    font-size: 0.8125rem;
+    font-weight: 650;
+    line-height: 1.2;
+    white-space: nowrap;
+    transition:
+      background-color 0.2s var(--ease-out),
+      border-color 0.2s var(--ease-out);
+  }
+
+  .demo-play:hover {
+    background: var(--teal-dark);
+    border-color: var(--teal-dark);
+  }
+
+  .demo-play svg {
+    width: 13px;
+    height: 13px;
+    fill: currentColor;
+  }
+
+  .demo-play .icon-pause {
+    display: none;
+  }
+
+  .demo-play[data-state="playing"] .icon-play {
+    display: none;
+  }
+
+  .demo-play[data-state="playing"] .icon-pause {
+    display: block;
+  }
+
+  .demo-wave {
+    position: relative;
+    flex: 1 1 auto;
+    height: 44px;
+    min-width: 0;
+    color: #d8d0c2;
+  }
+
+  .wave-bars {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    gap: 2px;
+  }
+
+  .wave-bars span {
+    flex: 1 1 0;
+    height: var(--h);
+    min-width: 2px;
+    border-radius: 2px;
+    background: currentColor;
+  }
+
+  .wave-bars--played {
+    color: var(--teal);
+    clip-path: inset(0 calc(100% - var(--demo-progress, 0%)) 0 0);
+  }
+
+  .wave-head {
+    position: absolute;
+    top: -3px;
+    bottom: -3px;
+    left: var(--demo-progress, 0%);
+    width: 2px;
+    margin-left: -1px;
+    background: var(--ink);
+    border-radius: 1px;
+    opacity: 0;
+    transition: opacity 0.2s var(--ease-out);
+  }
+
+  .demo[data-started="true"] .wave-head,
+  .demo-play[data-state="playing"] ~ .demo-wave .wave-head {
+    opacity: 1;
+  }
+
+  .demo-time {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.3rem;
+    color: var(--ink-soft);
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+    white-space: nowrap;
+  }
+
+  .demo-time-sep {
+    color: var(--muted);
+  }
+
+  .demo-seek {
+    padding: 0.1rem 1rem 0.35rem;
+  }
+
+  .demo-seek input[type="range"] {
+    display: block;
+    width: 100%;
+    height: 22px;
+    margin: 0;
+    accent-color: var(--teal);
+    cursor: pointer;
+  }
+
+  .demo-transcript-wrap {
+    padding: 0.85rem 1.1rem 1.15rem;
+    border-top: 1px solid var(--line);
+  }
+
+  .demo-transcript {
+    font-family: var(--font-bangla);
+    font-size: clamp(1.25rem, 1.05rem + 0.6vw, 1.5rem);
+    font-weight: 400;
+    line-height: 2.1;
+    color: var(--ink);
+  }
+
+  .demo-word {
+    display: inline;
+    margin: 0;
+    padding: 0.16em 0.14em;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    color: var(--ink);
+    font: inherit;
+    line-height: inherit;
+    cursor: pointer;
+    transition:
+      background-color 0.16s ease,
+      color 0.16s ease;
+  }
+
+  .demo-word:hover {
+    background: var(--paper-2);
+  }
+
+  .demo-word.is-played {
+    color: var(--teal);
+  }
+
+  .demo-word.is-active {
+    background: var(--amber);
+    color: var(--ink);
+  }
+
+  .demo-code {
+    border-top: 1px solid var(--line);
+    background: #f6f2ea;
+  }
+
+  .code-view {
+    position: relative;
+    height: 228px;
+    overflow: auto;
+    overscroll-behavior: contain;
+    scrollbar-color: var(--line-strong) transparent;
+    scrollbar-width: thin;
+  }
+
+  .code-block {
+    margin: 0;
+    padding: 0.8rem 0;
+    color: var(--ink-soft);
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    line-height: 1.78;
+    tab-size: 2;
+  }
+
+  .code-line {
+    display: block;
+    padding: 0 0.95rem;
+    white-space: pre;
+  }
+
+  .tok-key {
+    color: var(--teal);
+  }
+
+  .tok-str {
+    color: var(--ink);
+  }
+
+  .tok-num {
+    color: #8a4b12;
+  }
+
+  .tok-punct {
+    color: var(--muted);
+  }
+
+  .code-line.is-active {
+    background: var(--amber);
+    color: var(--ink);
+  }
+
+  .code-line.is-active :global(span) {
+    color: var(--ink);
+  }
+
+  .cue {
+    display: block;
+    padding: 0.15rem 0.95rem 0.15rem calc(0.95rem - 3px);
+    border-left: 3px solid transparent;
+    transition:
+      background-color 0.18s ease,
+      border-color 0.18s ease;
+  }
+
+  .cue + .cue {
+    margin-top: 0.7rem;
+  }
+
+  .cue .code-line {
+    padding: 0;
+  }
+
+  .cue-text {
+    color: var(--ink);
+  }
+
+  .cue.is-active {
+    background: var(--amber-soft);
+    border-left-color: var(--teal);
+  }
+
+  .demo-caption {
+    padding: 0.55rem 1.1rem 0.6rem;
+    border-top: 1px solid var(--line);
+    background: var(--card);
+    color: var(--muted);
+    font-family: var(--font-sans);
+    font-size: 0.75rem;
+    line-height: 1.5;
+  }
+
+  /* Automatic preview pointer */
+
+  .demo-pointer-layer {
+    position: absolute;
+    inset: 0;
+    z-index: 6;
+    overflow: hidden;
+    border-radius: inherit;
+    pointer-events: none;
+  }
+
+  .demo-pointer {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 18px;
+    height: 23px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.18s ease;
+    will-change: transform;
+  }
+
+  .demo-pointer-layer.is-active .demo-pointer {
+    opacity: 1;
+  }
+
+  .demo-pointer-shape {
+    display: block;
+    transform-origin: 2px 2px;
+    transition: transform 0.1s var(--ease-out);
+  }
+
+  .demo-pointer.is-down .demo-pointer-shape {
+    transform: scale(0.88);
+  }
+
+  .pointer-arrow {
+    display: block;
+    width: 18px;
+    height: 23px;
+    overflow: visible;
+    filter: drop-shadow(0 1px 1.5px rgb(42 38 34 / 0.35));
+  }
+
+  .pointer-dot {
+    display: none;
+  }
+
+  .demo-pointer-layer[data-mode="touch"] .demo-pointer,
+  .demo-pointer-layer[data-mode="touch"] .demo-pointer-shape {
+    width: 28px;
+    height: 28px;
+  }
+
+  .demo-pointer-layer[data-mode="touch"] .demo-pointer-shape {
+    transform-origin: 50% 50%;
+    transition-duration: 0.16s;
+  }
+
+  .demo-pointer-layer[data-mode="touch"] .demo-pointer.is-down .demo-pointer-shape {
+    transform: scale(0.8);
+  }
+
+  .demo-pointer-layer[data-mode="touch"] .pointer-arrow {
+    display: none;
+  }
+
+  .demo-pointer-layer[data-mode="touch"] .pointer-dot {
+    display: block;
+    width: 28px;
+    height: 28px;
+    border: 1.5px solid rgb(255 253 249 / 0.95);
+    border-radius: 50%;
+    background: rgb(42 38 34 / 0.3);
+    box-shadow:
+      0 0 0 1px rgb(42 38 34 / 0.32),
+      0 2px 8px rgb(42 38 34 / 0.28);
+  }
+
+  .demo-pointer-ping {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 22px;
+    height: 22px;
+    margin: -11px 0 0 -11px;
+    border: 2px solid #fffdf9;
+    border-radius: 50%;
+    box-shadow:
+      0 0 0 1.5px rgb(42 38 34 / 0.45),
+      0 2px 8px rgb(42 38 34 / 0.22);
+    opacity: 0;
+    pointer-events: none;
+    will-change: transform, opacity;
+  }
+
+  @media (max-width: 600px) {
+    .demo {
+      box-shadow: 6px 6px 0 var(--teal-soft);
+    }
+
+    .demo-top {
+      flex-wrap: wrap;
+      padding: 0.7rem 0.85rem 0.7rem 1rem;
+    }
+
+    .demo-controls {
+      flex-wrap: wrap;
+      padding: 0.9rem 1rem 0.25rem;
+    }
+
+    .demo-wave {
+      order: 3;
+      flex-basis: 100%;
+    }
+
+    .demo-time {
+      margin-left: auto;
+    }
+
+    .demo-seek {
+      padding: 0.15rem 0.9rem 0.35rem;
+    }
+
+    .demo-transcript-wrap {
+      padding: 0.75rem 1rem 1rem;
+    }
+
+    .code-view {
+      height: 210px;
+    }
+
+    .demo-caption {
+      padding-inline: 1rem;
+    }
+  }
+</style>
+
+<script>
+  import { initDemo } from "../scripts/demo";
+  initDemo();
+</script>
